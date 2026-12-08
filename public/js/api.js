@@ -50,7 +50,11 @@ export const listWaitlist = () => get('/api/waitlist');
 export const joinWaitlist = (details) => post('/api/waitlist', details);
 export const acceptOffer = (entryId) => post(`/api/waitlist/${id(entryId)}/accept`);
 
-export const listOwnEvents =() => get('/api/organizer/events');
+export const assignStaff = (eventId, email) => post(`/api/events/${id(eventId)}/staff`, { email });
+export const listStaffEvents = () => get('/api/staff/events');
+export const checkIn = (details) => post('/api/checkin', details);
+
+export const listOwnEvents = () => get('/api/organizer/events');
 export const createEvent = (details) => post('/api/events', details);
 export const addTier = (eventId, details) => post(`/api/events/${id(eventId)}/tiers`, details);
 export const updateEvent = (eventId, changes) => request('PATCH', `/api/events/${id(eventId)}`, changes);

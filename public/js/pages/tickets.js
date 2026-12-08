@@ -2,6 +2,7 @@ import * as api from '../api.js';
 import { getSession, renderNav } from '../session.js';
 import { el, formatDate, formatMoney, countdown } from '../ui.js';
 import { checkoutPanel } from '../checkout.js';
+import { qrDataUrl } from '../qr.js';
 
 const root = document.querySelector('#tickets');
 const status = document.querySelector('#status');
@@ -62,6 +63,13 @@ function ticket(booking) {
       el('span', { class: 'code', text: booking.reference }),
     ]),
     booking.refundCents > 0 && el('p', { class: 'success', text: `Refunded ${formatMoney(booking.refundCents)}` }),
+    booking.status === 'paid' && booking.ticketCode && el('div', {}, [
+      el('img', { class: 'qr', src: qrDataUrl(booking.ticketCode), alt: `QR ticket ${booking.reference}` }),
+      el('details', {}, [
+        el('summary', { text: 'Show ticket code' }),
+        el('p', { class: 'code small', text: booking.ticketCode }),
+      ]),
+    ]),
     area,
     message,
   ]);
