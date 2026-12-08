@@ -41,3 +41,10 @@ For each important prompt: what I asked, what came back, and what was wrong.
 - **What I asked:** Claude Code to follow the second prompt: one atomic UPDATE and a test that fails without it.
 - **What came back:** `reserveSeats` and `releaseSeats`, and `test/oversell.test.js`. After the fix: 1 success, 49 `SOLD_OUT`. With the old booking code put back on a copy, both race tests failed.
 - **Why a lock variable or a second check does not work:** a second check reads the same stale number, because every request can read before any of them writes. A lock variable lives in one process, so a second server writing to the same database never sees it.
+
+## Build 6
+
+### Prompt 1: website on mock data (docs/build-6.md)
+- **What I asked:** Claude Code to complete Build 6 from the prompt in its brief, using luma.com as the reference for mobile layout and visual style.
+- **What came back:** Claude wrote the browse and event pages, checkout with countdown, `ui.js`, `api.js` and mock data, in plain HTML, CSS and JavaScript.
+- **What was wrong (or "nothing"):** In screenshots, the quantity box stacked above the Book button on desktop. Fixed the row layout. The checkout is a separate `checkout.js`, because later builds reuse it on the tickets page.

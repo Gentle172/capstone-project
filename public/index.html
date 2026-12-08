@@ -3,10 +3,44 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Event Ticketing</title>
+    <title>Discover events</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+    <script type="module" src="/js/pages/home.js"></script>
   </head>
   <body>
-    <h1>Event Ticketing</h1>
-    <p>The website arrives in Build 6.</p>
+    <header class="topbar">
+      <a class="brand" href="/">Gather</a>
+      <nav class="nav" id="nav" aria-label="Main"></nav>
+    </header>
+    <main class="page">
+      <h1>Discover events</h1>
+      <p class="muted">Find something near you and book your place.</p>
+
+      <form class="filters" id="filters" role="search">
+        <div class="field wide">
+          <label for="q">Search</label>
+          <input id="q" name="q" type="search" placeholder="Title or venue" />
+        </div>
+        <div class="field">
+          <label for="city">City</label>
+          <select id="city" name="city"><option value="">All cities</option></select>
+        </div>
+        <div class="field">
+          <label for="max">Max price (₦)</label>
+          <input id="max" name="max" type="number" min="0" step="1" inputmode="numeric" />
+        </div>
+        <div class="field wide">
+          <label for="sort">Sort by</label>
+          <select id="sort" name="sort">
+            <option value="date">Date</option>
+            <option value="price">Price</option>
+            <option value="availability">Seats left</option>
+          </select>
+        </div>
+      </form>
+
+      <p id="status" class="muted" role="status">Loading events…</p>
+      <div class="grid" id="events"></div>
+    </main>
   </body>
 </html>
