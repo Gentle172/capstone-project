@@ -84,6 +84,10 @@ If you have a database from an earlier build, delete the `data/` folder first.
 
 **Optional Paystack test mode:** put your test secret key (`sk_test_...`) in `PAYSTACK_SECRET_KEY` in `.env` and restart. Checkout then also offers **Pay with Paystack (test)**. Live keys are refused, and the mock card keeps working.
 
+**Forgot password:** no email service is connected, so the reset link is printed in the terminal running the server.
+
+**On Vercel (demo only):** set `AUTH_SECRET` and `TICKET_SECRET` (two different values, for example from `openssl rand -hex 32`) in the project's environment variables, then redeploy. `PAYSTACK_SECRET_KEY` is optional and must be a test key. The database lives in `/tmp`, so accounts and bookings disappear whenever Vercel replaces the instance, and two instances do not share them. For data that lasts, run the app on a host with a persistent disk and point `DATABASE_PATH` at it.
+
 See also [docs/security-checklist.md](docs/security-checklist.md) and [docs/api-examples.md](docs/api-examples.md).
 
 ## Build 1: run it

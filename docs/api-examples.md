@@ -50,6 +50,14 @@ curl -X POST localhost:3000/api/events/$EVENT/staff -H "authorization: Bearer $O
 curl localhost:3000/api/staff/events -H "authorization: Bearer $DOOR"
 curl -X POST localhost:3000/api/checkin -H "authorization: Bearer $DOOR" \
   -d '{"eventId":"'$EVENT'","code":"'$CODE'"}'
+
+# 10. Forgot password (the link is printed by the server; RESET is the part after #)
+curl -X POST localhost:3000/api/auth/forgot -d '{"email":"ada@example.com"}'
+curl -X POST localhost:3000/api/auth/reset -d '{"token":"'$RESET'","password":"newpassword123"}'
+
+# 11. Categories (an event takes an optional "category"; otherwise its title decides)
+curl localhost:3000/api/config
+curl 'localhost:3000/api/events?category=Music'
 ```
 
 Errors always look like `{"error":{"code":"SOLD_OUT","message":"..."}}`.

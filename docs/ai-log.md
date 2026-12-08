@@ -146,6 +146,24 @@ Checked against the real test service: starting a payment, a test charge through
 
 Still true: a refund returns the ticket price, not Paystack's fee. There is no webhook yet (see the security checklist).
 
+## Extra: a better interface
+
+### Prompt: make the whole app nicer to use
+
+What I asked: toast messages, icons, new fonts, event banners, a different look for each role, dark mode, a custom calendar and dropdowns, tables with filters and pages, a forgotten password flow, a footer and a custom cursor. Later I asked for the name Tiketii, a table as the default on My tickets, loading placeholders, stock photos, and one simple search bar.
+
+What came back: All of the above, still in plain HTML, CSS and JavaScript with no packages. The fonts and photos are stored in the project because the security policy blocks other sites.
+
+What was wrong: The category icon was drawn on top of its own label. "Street Food Festival" was filed under Music because of the word festival. The calendar was cut off inside pop-up windows. The first filter area was two rows of boxes and looked complicated, so I asked for one bar. The tests did not catch any of the visual problems.
+
+### Prompt: why does my Vercel deploy not work
+
+What I asked: help deploying to Vercel. The build log said it had completed.
+
+What was wrong: A finished build only means the files were uploaded. The app tries to create its database inside its own folder, which Vercel does not allow. It now uses temporary storage there and fills it with sample events, so it is only a demo: data does not last.
+
+How it was checked: `npm test`, a scripted click-through in a headless browser, and screenshots at phone and desktop widths in light and dark. Not checked on a real phone.
+
 ## My "the AI got this wrong" story
 
 The first version of payment passed all its tests and was merged, but it charged the card twice when two pay requests arrived together. Both requests saw the booking as unpaid before either one saved. The tests missed it because none of them sent two requests at once. The fix is to claim the booking in one conditional update before charging, and there is now a test that sends both requests together.
