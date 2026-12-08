@@ -20,4 +20,5 @@
 - Rate limits are kept in memory, so they reset on restart and are per server.
 - The login token is kept in `localStorage`, so a script injection could read it. The CSP is the defence.
 - Signup lets anyone choose a role. Staff can do nothing until an organizer assigns them.
+- Paystack test mode has no webhook. If a buyer pays there after the 10 minute hold ends, or never returns to the site, the booking is not marked paid and nothing is refunded. A real launch needs a signed webhook.
 - Use HTTPS in any real deployment.

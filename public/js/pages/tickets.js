@@ -108,6 +108,24 @@ async function load() {
   }
 }
 
+// Paystack sends the buyer back here with its reference in the address.
+async function finishPaystack() {
+  const reference = new URLSearchParams(location.search).get('reference');
+  if (!reference) return load();
+  let problem = '';
+  try {
+    await api.pay(reference.split('-')[0], { paymentToken: `ps:${reference}` });
+  } catch (error) {
+    problem = error.message;
+  }
+  history.replaceState(null, '', location.pathname);
+  await load();
+  if (problem) {
+    status.className = 'error';
+    status.textContent = problem;
+  }
+}
+
 renderNav();
-if (getSession()) load();
+if (getSession()) finishPaystack();
 else location.href = '/login.html';

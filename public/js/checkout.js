@@ -1,5 +1,5 @@
 // Mock card payment with a countdown for how long the seats are held.
-import { pay } from './api.js';
+import { pay, getConfig, startPaystack } from './api.js';
 import { el, formatMoney, countdown } from './ui.js';
 
 // The card number never leaves the page: it is turned into a test token here.
@@ -40,6 +40,30 @@ export function checkoutPanel(booking, { onPaid, onExpired }) {
     button,
   ]);
 
+  // Offered only when the server has a Paystack test key.
+  const paystack = el('div', { class: 'row actions' });
+  if (booking.amountCents > 0) {
+    getConfig()
+      .then((config) => {
+        if (!config.paystack) return;
+        paystack.append(
+          el('button', {
+            type: 'button',
+            class: 'secondary',
+            text: 'Pay with Paystack (test)',
+            onclick: async () => {
+              try {
+                location.href = (await startPaystack(booking.reference)).url;
+              } catch (error) {
+                message.textContent = error.message;
+              }
+            },
+          }),
+        );
+      })
+      .catch(() => {});
+  }
+
   return el('section', { class: 'card', 'aria-label': 'Checkout' }, [
     el('h2', { text: 'Checkout' }),
     el('p', {}, [`${booking.quantity} ticket(s), reference `, el('strong', { class: 'code', text: booking.reference })]),
@@ -52,5 +76,6 @@ export function checkoutPanel(booking, { onPaid, onExpired }) {
       }),
     ]),
     form,
+    paystack,
   ]);
 }

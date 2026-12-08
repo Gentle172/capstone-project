@@ -13,4 +13,6 @@ export const config = {
     process.env.DATABASE_PATH || fileURLToPath(new URL('../data/ticketing.db', import.meta.url)),
   authSecret: process.env.AUTH_SECRET,
   ticketSecret: process.env.TICKET_SECRET,
+  paystackSecretKey: process.env.PAYSTACK_SECRET_KEY,
+  appUrl: process.env.APP_URL || `http://localhost:${Number(process.env.PORT) || 3000}`,
 };
