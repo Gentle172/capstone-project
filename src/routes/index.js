@@ -1,6 +1,7 @@
 // Each route checks who is asking, calls one service and shapes the reply.
 import { registerAuthRoutes } from './auth.js';
 import { DomainError } from '../domain/errors.js';
+import { CATEGORIES } from '../domain/categories.js';
 
 export function registerRoutes(router, services, guards) {
   const { events, bookings, waitlist, checkin, paystack } = services;
@@ -94,7 +95,9 @@ export function registerRoutes(router, services, guards) {
     body: { booking: await bookings.pay(await attendee(req), params.reference, body) },
   }));
 
-  router.add('GET', '/api/config', async () => ({ body: { paystack: Boolean(paystack) } }));
+  router.add('GET', '/api/config', async () => ({
+    body: { paystack: Boolean(paystack), categories: CATEGORIES },
+  }));
 
   router.add('POST', '/api/bookings/:reference/paystack', async ({ req, params }) => {
     const user = await requireRole(req, 'attendee');

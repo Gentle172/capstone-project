@@ -1,6 +1,7 @@
 import { DomainError } from '../domain/errors.js';
 import { buildEvent, buildTier } from '../domain/builders.js';
 import { searchEvents, summarizeEvent } from '../domain/eventSearch.js';
+import { categoryOf } from '../domain/categories.js';
 
 export function createEventService(repo, seats) {
   async function requireEvent(id) {
@@ -23,8 +24,8 @@ export function createEventService(repo, seats) {
     async update(userId, eventId, changes) {
       const current = await requireOwnEvent(userId, eventId);
       // Re-run the creation rules on the merged result.
-      const { title, city, venue, startsAt } = buildEvent({ ...current, ...changes, organizerId: userId });
-      return repo.updateEvent(eventId, { title, city, venue, startsAt });
+      const { title, city, venue, startsAt, category } = buildEvent({ ...current, ...changes, organizerId: userId });
+      return repo.updateEvent(eventId, { title, city, venue, startsAt, category });
     },
 
     async addTier(userId, eventId, data) {
@@ -64,19 +65,21 @@ export function createEventService(repo, seats) {
       if (event.status !== 'published' && event.organizerId !== userId) {
         throw new DomainError('NOT_FOUND', 'Event not found');
       }
-      return { event, tiers: await repo.listTiers(eventId) };
+      return { event: { ...event, category: categoryOf(event) }, tiers: await repo.listTiers(eventId) };
     },
 
     async listOwn(userId) {
       const own = (await repo.listEvents()).filter((event) => event.organizerId === userId);
-      return Promise.all(own.map(async (event) => ({ ...event, tiers: await repo.listTiers(event.id) })));
+      return Promise.all(
+        own.map(async (event) => ({ ...event, category: categoryOf(event), tiers: await repo.listTiers(event.id) })),
+      );
     },
 
     async bookingsFor(userId, eventId) {
       await requireOwnEvent(userId, eventId);
       const list = await repo.listBookingsByEvent(eventId);
-      return list.map(({ reference, tierId, quantity, amountCents, status }) => ({
-        reference, tierId, quantity, amountCents, status,
+      return list.map(({ reference, tierId, quantity, amountCents, status, createdAt }) => ({
+        reference, tierId, quantity, amountCents, status, createdAt,
       }));
     },
 
@@ -85,12 +88,13 @@ export function createEventService(repo, seats) {
       const summaries = await Promise.all(
         published.map(async (event) => summarizeEvent(event, await repo.listTiers(event.id))),
       );
-      const { q, city, from, to, maxPriceCents, onlyAvailable, sort } = query;
+      const { q, city, category, from, to, maxPriceCents, onlyAvailable, sort } = query;
       return searchEvents(
         summaries,
         {
           q,
           city,
+          category,
           from,
           to,
           // Query strings are text; the rule expects a number.

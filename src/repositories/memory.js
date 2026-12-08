@@ -25,6 +25,9 @@ export function createMemoryRepository() {
     async getUserById(id) {
       return copy(users.get(id));
     },
+    async setPassword(id, passwordHash) {
+      users.get(id).passwordHash = passwordHash;
+    },
     async getUserByEmail(email) {
       return where(users, (u) => u.email === email)[0] ?? null;
     },

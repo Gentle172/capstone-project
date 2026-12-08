@@ -2,6 +2,7 @@
 import { DomainError } from './errors.js';
 import { mergeSort } from './sorting.js';
 import { requireDate, requireWholeNumber } from './validation.js';
+import { categoryOf } from './categories.js';
 
 export function summarizeEvent(event, tiers) {
   const prices = tiers.map((tier) => tier.priceCents);
@@ -11,6 +12,7 @@ export function summarizeEvent(event, tiers) {
     city: event.city,
     venue: event.venue,
     startsAt: event.startsAt,
+    category: categoryOf(event),
     status: event.status,
     minPriceCents: prices.length ? Math.min(...prices) : null,
     seatsLeft: tiers.reduce((total, tier) => total + tier.capacity - tier.sold, 0),
@@ -27,7 +29,7 @@ function upperBound(to) {
 }
 
 export function filterEvents(summaries, criteria = {}) {
-  const { q, city, from, to, maxPriceCents, onlyAvailable } = criteria;
+  const { q, city, category, from, to, maxPriceCents, onlyAvailable } = criteria;
   const needle = present(q) ? String(q).trim().toLowerCase() : null;
   const wantedCity = present(city) ? String(city).trim().toLowerCase() : null;
   const after = present(from) ? requireDate(from, 'from').getTime() : null;
@@ -40,6 +42,7 @@ export function filterEvents(summaries, criteria = {}) {
     const starts = Date.parse(event.startsAt);
     if (needle && !`${event.title}\n${event.venue}`.toLowerCase().includes(needle)) return false;
     if (wantedCity && event.city.toLowerCase() !== wantedCity) return false;
+    if (present(category) && event.category !== category) return false;
     if (after !== null && starts < after) return false;
     if (before !== null && starts > before) return false;
     if (maxPrice !== null && (event.minPriceCents === null || event.minPriceCents > maxPrice)) return false;

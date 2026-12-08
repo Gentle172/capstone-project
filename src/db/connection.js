@@ -10,5 +10,10 @@ export function openDatabase(path) {
   // SQLite ignores foreign keys unless each connection turns them on.
   db.exec('PRAGMA foreign_keys = ON');
   db.exec(schema);
+  // A database made before categories existed gets the column added.
+  const columns = db.prepare('PRAGMA table_info(events)').all();
+  if (!columns.some((column) => column.name === 'category')) {
+    db.exec("ALTER TABLE events ADD COLUMN category TEXT NOT NULL DEFAULT ''");
+  }
   return db;
 }

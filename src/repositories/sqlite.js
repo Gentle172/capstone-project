@@ -22,6 +22,9 @@ export function createSqliteRepository(db) {
     async getUserById(id) {
       return one('SELECT * FROM users WHERE id = ?', id);
     },
+    async setPassword(id, passwordHash) {
+      run('UPDATE users SET passwordHash = ? WHERE id = ?', passwordHash, id);
+    },
     async getUserByEmail(email) {
       return one('SELECT * FROM users WHERE email = ?', email);
     },
@@ -29,8 +32,8 @@ export function createSqliteRepository(db) {
     async insertEvent(e) {
       ensureUser(e.organizerId);
       run(
-        'INSERT INTO events (id, organizerId, title, city, venue, startsAt, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        e.id, e.organizerId, e.title, e.city, e.venue, e.startsAt, e.status,
+        'INSERT INTO events (id, organizerId, title, city, venue, startsAt, category, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        e.id, e.organizerId, e.title, e.city, e.venue, e.startsAt, e.category ?? '', e.status,
       );
       return { ...e };
     },
@@ -40,8 +43,8 @@ export function createSqliteRepository(db) {
     async updateEvent(id, patch) {
       const e = { ...(await repo.getEvent(id)), ...patch };
       run(
-        'UPDATE events SET title = ?, city = ?, venue = ?, startsAt = ?, status = ? WHERE id = ?',
-        e.title, e.city, e.venue, e.startsAt, e.status, id,
+        'UPDATE events SET title = ?, city = ?, venue = ?, startsAt = ?, category = ?, status = ? WHERE id = ?',
+        e.title, e.city, e.venue, e.startsAt, e.category ?? '', e.status, id,
       );
       return e;
     },
