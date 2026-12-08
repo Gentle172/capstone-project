@@ -5,8 +5,10 @@
 import { newId, newReference } from './ids.js';
 import { Queue } from './waitlistQueue.js';
 import { DomainError } from './errors.js';
+import { requireText, requireWholeNumber, requireDate, requireQuantity } from './validation.js';
+import { summarizeEvent } from './eventSearch.js';
 
-export const MAX_TICKETS_PER_BOOKING = 10;
+export { MAX_TICKETS_PER_BOOKING } from './validation.js';
 
 // Bookings in these states are holding seats. A cancelled one is not.
 const HOLDS_SEATS = new Set(['pending', 'paid']);
@@ -21,18 +23,10 @@ export function createStore() {
   };
 }
 
-function requireText(value, field) {
-  if (typeof value !== 'string' || value.trim() === '') {
-    throw new DomainError('VALIDATION', `${field} is required`);
-  }
-  return value.trim();
-}
-
-function requireWholeNumber(value, field, min) {
-  if (!Number.isInteger(value) || value < min) {
-    throw new DomainError('VALIDATION', `${field} must be a whole number of at least ${min}`);
-  }
-  return value;
+function getEvent(store, eventId) {
+  const event = store.events.get(eventId);
+  if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+  return event;
 }
 
 function getTier(store, tierId) {
@@ -42,10 +36,7 @@ function getTier(store, tierId) {
 }
 
 export function createEvent(store, { title, city, venue = '', startsAt, organizerId }) {
-  const date = new Date(requireText(startsAt, 'startsAt'));
-  if (Number.isNaN(date.getTime())) {
-    throw new DomainError('VALIDATION', 'startsAt must be a valid date');
-  }
+  const date = requireDate(startsAt, 'startsAt');
   const event = {
     id: newId(),
     organizerId: requireText(organizerId, 'organizerId'),
@@ -61,8 +52,7 @@ export function createEvent(store, { title, city, venue = '', startsAt, organize
 }
 
 export function addTier(store, eventId, { name, priceCents, capacity }) {
-  const event = store.events.get(eventId);
-  if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+  const event = getEvent(store, eventId);
 
   const tier = {
     id: newId(),
@@ -79,16 +69,34 @@ export function addTier(store, eventId, { name, priceCents, capacity }) {
   return tier;
 }
 
+export function publishEvent(store, eventId) {
+  const event = getEvent(store, eventId);
+  if (event.tierIds.length === 0) {
+    throw new DomainError('INVALID_STATE', 'Add a ticket tier before publishing');
+  }
+  event.status = 'published';
+  return event;
+}
+
+export function unpublishEvent(store, eventId) {
+  const event = getEvent(store, eventId);
+  event.status = 'draft';
+  return event;
+}
+
+export function listEventSummaries(store, { publishedOnly = true } = {}) {
+  return [...store.events.values()]
+    .filter((event) => !publishedOnly || event.status === 'published')
+    .map((event) => summarizeEvent(event, event.tierIds.map((id) => store.tiers.get(id))));
+}
+
 export function seatsLeft(tier) {
   return tier.capacity - tier.sold;
 }
 
 export function bookTickets(store, tierId, userId, quantity) {
   const tier = getTier(store, tierId);
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_TICKETS_PER_BOOKING) {
-    throw new DomainError('VALIDATION', `quantity must be between 1 and ${MAX_TICKETS_PER_BOOKING}`);
-  }
-
+  requireQuantity(quantity);
   const buyer = requireText(userId, 'userId');
 
   const left = seatsLeft(tier);
@@ -136,9 +144,7 @@ export function cancelBooking(store, reference) {
 
 export function joinWaitlist(store, tierId, userId, quantity) {
   const tier = getTier(store, tierId);
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_TICKETS_PER_BOOKING) {
-    throw new DomainError('VALIDATION', `quantity must be between 1 and ${MAX_TICKETS_PER_BOOKING}`);
-  }
+  requireQuantity(quantity);
   if (seatsLeft(tier) >= quantity) {
     throw new DomainError('NOT_SOLD_OUT', 'Seats are available, so book them instead');
   }

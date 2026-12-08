@@ -8,3 +8,10 @@ For each important prompt: what I asked, what came back, and what was wrong.
 - **What I asked:** Claude Code to run the demo and benchmark on the course starter and check the code against the rules in the Build 1 prompt.
 - **What came back:** Both scripts ran. It found gaps between the starter and the brief, then fixed them.
 - **What was wrong (or "nothing"):** The brief asks for `newReference()` but the code had `referenceCode()`. A `null` date was saved as 1 January 1970, a `null` venue was saved as the text "null", and events, bookings and waitlist entries were accepted with no user id.
+
+## Build 2
+
+### Prompt 1: search, sorting and first tests (docs/build-2.md)
+- **What I asked:** Claude Code to complete Build 2 from the prompt in its brief, including writing the three S04 acceptance criteria.
+- **What came back:** Claude wrote the merge sort, filtering and sorting, publish and unpublish, the S04 criteria and `test/domain.test.js`.
+- **What was wrong (or "nothing"):** The Build 1 date check accepted 30 February, because JavaScript rolls it over to March, so the calendar day is now checked separately.
