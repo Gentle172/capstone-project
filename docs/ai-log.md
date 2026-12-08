@@ -1,0 +1,10 @@
+# AI log
+
+For each important prompt: what I asked, what came back, and what was wrong.
+
+## Build 1
+
+### Prompt 1: review the starter against the Build 1 brief (docs/build-1.md)
+- **What I asked:** Claude Code to run the demo and benchmark on the course starter and check the code against the rules in the Build 1 prompt.
+- **What came back:** Both scripts ran. It found gaps between the starter and the brief, then fixed them.
+- **What was wrong (or "nothing"):** The brief asks for `newReference()` but the code had `referenceCode()`. A `null` date was saved as 1 January 1970, a `null` venue was saved as the text "null", and events, bookings and waitlist entries were accepted with no user id.
