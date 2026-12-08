@@ -1,6 +1,7 @@
-import { createApp } from './http/app.js';
+import { createTicketingApp } from './createTicketingApp.js';
+import { createMemoryRepository } from './repositories/memory.js';
 import { config } from './config.js';
 
-createApp().listen(config.port, () => {
+createTicketingApp({ repo: createMemoryRepository() }).listen(config.port, () => {
   console.log(`Listening on http://localhost:${config.port}`);
 });

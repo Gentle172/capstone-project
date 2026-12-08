@@ -22,3 +22,10 @@ For each important prompt: what I asked, what came back, and what was wrong.
 - **What I asked:** Claude Code to complete Build 3 from the prompt in its brief.
 - **What came back:** Claude wrote the three diagrams, the booking state machine, the router, the server and `test/server.test.js`.
 - **What was wrong (or "nothing"):** Nothing found by the tests. One choice to know: the path check needs a test that sends `..` without the browser tidying it, so the test uses `node:http` rather than `fetch`.
+
+## Build 4
+
+### Prompt 1: REST API in memory (docs/build-4.md)
+- **What I asked:** Claude Code to complete Build 4 from the prompt in its brief.
+- **What came back:** Claude wrote the memory repository, event and booking services, mock gateway, routes, `docs/api-examples.md` and `test/api.test.js`.
+- **What was wrong (or "nothing"):** Left on purpose, as the brief asks: booking reads the seat count and saves later, so two people can both take the last seat. Fixed in Build 5.
