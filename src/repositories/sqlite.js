@@ -127,6 +127,19 @@ export function createSqliteRepository(db) {
       );
     },
 
+    async addStaff(eventId, userId) {
+      run('INSERT OR IGNORE INTO event_staff (eventId, userId) VALUES (?, ?)', eventId, userId);
+    },
+    async isStaff(eventId, userId) {
+      return Boolean(one('SELECT 1 AS yes FROM event_staff WHERE eventId = ? AND userId = ?', eventId, userId));
+    },
+    async listStaffEvents(userId) {
+      return many(
+        'SELECT e.* FROM events e JOIN event_staff s ON s.eventId = e.id WHERE s.userId = ? ORDER BY e.startsAt',
+        userId,
+      );
+    },
+
     async insertWaitlist(w) {
       ensureUser(w.userId);
       return changedOne(

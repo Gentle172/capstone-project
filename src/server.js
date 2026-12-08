@@ -5,7 +5,11 @@ import { config } from './config.js';
 
 const repo = createSqliteRepository(openDatabase(config.databasePath));
 
-const server = createTicketingApp({ repo, authSecret: config.authSecret });
+const server = createTicketingApp({
+  repo,
+  authSecret: config.authSecret,
+  ticketSecret: config.ticketSecret,
+});
 
 server.listen(config.port, () => {
   console.log(`Listening on http://localhost:${config.port}`);

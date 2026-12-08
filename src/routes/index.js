@@ -2,8 +2,8 @@
 import { registerAuthRoutes } from './auth.js';
 
 export function registerRoutes(router, services, guards) {
-  const { events, bookings, waitlist } = services;
-  const { requireUser, requireRole } = guards;
+  const { events, bookings, waitlist, checkin } = services;
+  const { requireUser, requireRole, limitCheckin } = guards;
   const organizer = (req) => requireRole(req, 'organizer').then((user) => user.id);
   const attendee = (req) => requireRole(req, 'attendee').then((user) => user.id);
 
@@ -52,9 +52,33 @@ export function registerRoutes(router, services, guards) {
     body: { bookings: await events.bookingsFor(await organizer(req), params.id) },
   }));
 
-  router.add('GET', '/api/bookings', async ({ req }) => ({
-    body: { bookings: await bookings.list(await attendee(req)) },
+  router.add('GET', '/api/bookings', async ({ req }) => {
+    const list = await bookings.list(await attendee(req));
+    // Only a paid (or already used) booking has a ticket to show.
+    return {
+      body: {
+        bookings: list.map((b) =>
+          ['paid', 'checked_in'].includes(b.status) ? { ...b, ticketCode: checkin.codeFor(b) } : b,
+        ),
+      },
+    };
+  });
+
+  const staffMember = (req) => requireRole(req, 'staff').then((user) => user.id);
+
+  router.add('POST', '/api/events/:id/staff', async ({ req, params, body }) => ({
+    status: 201,
+    body: { staff: await checkin.assignStaff(await organizer(req), params.id, body) },
   }));
+
+  router.add('GET', '/api/staff/events', async ({ req }) => ({
+    body: { events: await checkin.eventsFor(await staffMember(req)) },
+  }));
+
+  router.add('POST', '/api/checkin', async ({ req, body }) => {
+    limitCheckin(req.socket.remoteAddress);
+    return { body: { admitted: await checkin.checkIn(await staffMember(req), body) } };
+  });
 
   router.add('POST', '/api/bookings', async ({ req, body }) => ({
     status: 201,

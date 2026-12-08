@@ -10,14 +10,21 @@ import { createWaitlistService } from './services/waitlistService.js';
 import { createMockPaymentGateway } from './lib/mockPaymentGateway.js';
 import { systemClock } from './lib/clock.js';
 import { runMaintenance } from './jobs/maintenance.js';
+import { createCheckinService } from './services/checkinService.js';
+import { createRateLimiter } from './lib/rateLimit.js';
 
 export function createTicketingApp({
   repo,
   authSecret,
+  ticketSecret,
   gateway = createMockPaymentGateway(),
   clock = systemClock,
+  limits = { login: 10, checkin: 60 },
 }) {
-  if (!authSecret) throw new Error('AUTH_SECRET is not set. Copy .env.example to .env and fill it in.');
+  if (!authSecret || !ticketSecret) {
+    throw new Error('AUTH_SECRET and TICKET_SECRET are required. Copy .env.example to .env and fill it in.');
+  }
+  if (authSecret === ticketSecret) throw new Error('AUTH_SECRET and TICKET_SECRET must be different');
   const seats = createSeatService(repo, clock);
   const bookings = createBookingService(repo, gateway, clock, seats);
   const services = {
@@ -25,8 +32,13 @@ export function createTicketingApp({
     events: createEventService(repo, seats),
     bookings,
     waitlist: createWaitlistService(repo, bookings, seats, clock),
+    checkin: createCheckinService(repo, ticketSecret, clock),
   };
-  const guards = createGuards(services.auth);
+  const guards = {
+    ...createGuards(services.auth),
+    limitLogin: createRateLimiter({ max: limits.login }),
+    limitCheckin: createRateLimiter({ max: limits.checkin }),
+  };
   const server = createApp({ register: (router) => registerRoutes(router, services, guards) });
   server.runMaintenance = () => runMaintenance(services);
   return server;

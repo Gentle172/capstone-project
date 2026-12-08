@@ -6,7 +6,12 @@ export const SECRET = 'test-secret-only';
 
 export async function startApp(options = {}) {
   const repo = options.repo ?? createMemoryRepository();
-  const server = createTicketingApp({ repo, authSecret: SECRET, ...options });
+  const server = createTicketingApp({
+    repo,
+    authSecret: SECRET,
+    ticketSecret: 'test-ticket-secret-only',
+    ...options,
+  });
   await new Promise((done) => server.listen(0, done));
   const base = `http://localhost:${server.address().port}`;
 
