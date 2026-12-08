@@ -38,6 +38,18 @@ export function createMemoryRepository() {
       return [...tiers.values()].filter((tier) => tier.eventId === eventId).map(copy);
     },
 
+    // No await between the check and the change, so no other request can run.
+    async reserveSeats(tierId, quantity) {
+      const tier = tiers.get(tierId);
+      if (!tier || tier.sold + quantity > tier.capacity) return false;
+      tier.sold += quantity;
+      return true;
+    },
+    async releaseSeats(tierId, quantity) {
+      const tier = tiers.get(tierId);
+      if (tier && tier.sold >= quantity) tier.sold -= quantity;
+    },
+
     async insertBooking(booking) {
       return save(bookings, booking.reference, booking);
     },
