@@ -93,7 +93,9 @@ For each important prompt: what I asked, what came back, and what was wrong.
 - **What I asked:** Claude Code to add Paystack test payments, with the key kept in `.env`. The course only asks for mock payment, which stays the default.
 - **What came back:** A second payment gateway, a checkout button and `test/paystack.test.js`.
 - **What had to be guarded:** The browser's word that a payment succeeded is not trusted. The server asks Paystack, checks status, amount and currency, and requires the payment reference to belong to that booking.
-- **What is not verified:** The tests use a fake Paystack. A payment against Paystack's real test service has not been run yet. There is no webhook (see the security checklist).
+- **What was wrong:** All tests passed, but the first real test charge was refused. This Paystack account adds its fee on top for the buyer (₦5,000 became ₦5,177.67) and Claude's code required the charged amount to equal the price. The fake Paystack in the tests had no fees, so it repeated the same wrong assumption. The server now checks the requested price, and that at least that much was taken.
+- **Checked against the real test service:** starting a payment, a test charge made through Paystack's API, verification, and a refund. Not checked: paying on Paystack's own page and being sent back, which blocks automated browsers.
+- **Still true:** a refund returns the ticket price, not Paystack's fee. There is no webhook (see the security checklist).
 
 ## The "AI got this wrong" story
 
