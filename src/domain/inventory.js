@@ -5,7 +5,8 @@
 import { newId, newReference } from './ids.js';
 import { Queue } from './waitlistQueue.js';
 import { DomainError } from './errors.js';
-import { requireText, requireWholeNumber, requireDate, requireQuantity } from './validation.js';
+import { requireText, requireQuantity } from './validation.js';
+import { buildEvent, buildTier } from './builders.js';
 import { summarizeEvent } from './eventSearch.js';
 
 export { MAX_TICKETS_PER_BOOKING } from './validation.js';
@@ -35,34 +36,15 @@ function getTier(store, tierId) {
   return tier;
 }
 
-export function createEvent(store, { title, city, venue = '', startsAt, organizerId }) {
-  const date = requireDate(startsAt, 'startsAt');
-  const event = {
-    id: newId(),
-    organizerId: requireText(organizerId, 'organizerId'),
-    title: requireText(title, 'Title'),
-    city: requireText(city, 'City'),
-    venue: String(venue ?? '').trim(),
-    startsAt: date.toISOString(),
-    status: 'draft',
-    tierIds: [],
-  };
+export function createEvent(store, data) {
+  const event = { ...buildEvent(data), tierIds: [] };
   store.events.set(event.id, event);
   return event;
 }
 
-export function addTier(store, eventId, { name, priceCents, capacity }) {
+export function addTier(store, eventId, data) {
   const event = getEvent(store, eventId);
-
-  const tier = {
-    id: newId(),
-    eventId,
-    name: requireText(name, 'Tier name'),
-    // Money is ALWAYS whole cents. 0.1 + 0.2 !== 0.3 in floating point.
-    priceCents: requireWholeNumber(priceCents, 'priceCents', 0),
-    capacity: requireWholeNumber(capacity, 'capacity', 1),
-    sold: 0,
-  };
+  const tier = buildTier(eventId, data);
   store.tiers.set(tier.id, tier);
   store.waitlists.set(tier.id, new Queue());
   event.tierIds.push(tier.id);
