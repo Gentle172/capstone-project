@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Organizer dashboard</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+    <script type="module" src="/js/pages/organizer.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/">Gather</a>
+      <nav class="nav" id="nav" aria-label="Main"></nav>
+    </header>
+    <main class="page narrow">
+      <h1>Your events</h1>
+      <p id="status" class="muted" role="status">Loading…</p>
+      <div id="events"></div>
+
+      <h2>New event</h2>
+      <form class="stack card" id="new-event">
+        <div class="field"><label for="title">Title</label><input id="title" name="title" required /></div>
+        <div class="field"><label for="city">City</label><input id="city" name="city" required /></div>
+        <div class="field"><label for="venue">Venue</label><input id="venue" name="venue" /></div>
+        <div class="field">
+          <label for="startsAt">Starts</label>
+          <input id="startsAt" name="startsAt" type="datetime-local" required />
+        </div>
+        <p class="error" id="message" role="alert"></p>
+        <button type="submit">Create draft</button>
+      </form>
+    </main>
+  </body>
+</html>

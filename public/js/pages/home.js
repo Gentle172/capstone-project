@@ -1,4 +1,5 @@
 import { listEvents } from '../api.js';
+import { renderNav } from '../session.js';
 import { el, formatDate, formatMoney, dateTile } from '../ui.js';
 
 const form = document.querySelector('#filters');
@@ -49,6 +50,7 @@ async function fillCities() {
   document.querySelector('#city').append(...cities.map((city) => el('option', { value: city, text: city })));
 }
 
+renderNav();
 form.addEventListener('input', load);
 form.addEventListener('submit', (event) => event.preventDefault());
 fillCities().catch(() => {});

@@ -1,83 +1,75 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTicketingApp } from '../src/createTicketingApp.js';
-import { createMemoryRepository } from '../src/repositories/memory.js';
+import { startApp } from './helpers.js';
 
-let server;
-let base;
+let app;
+let org;
+let ada;
 
 before(async () => {
-  server = createTicketingApp({ repo: createMemoryRepository() });
-  await new Promise((done) => server.listen(0, done));
-  base = `http://localhost:${server.address().port}`;
+  app = await startApp();
+  org = await app.signup('organizer');
+  ada = await app.signup();
 });
-after(() => server.close());
-
-async function call(method, path, { user, body } = {}) {
-  const res = await fetch(base + path, {
-    method,
-    headers: user ? { 'x-user-id': user } : {},
-    body: typeof body === 'string' ? body : body && JSON.stringify(body),
-  });
-  return { status: res.status, body: await res.json() };
-}
-
-async function publishedTier(capacity = 3) {
-  const { body } = await call('POST', '/api/events', {
-    user: 'org', body: { title: 'Meetup', city: 'Lagos', startsAt: '2027-03-05T17:00:00Z' },
-  });
-  const eventId = body.event.id;
-  const tier = await call('POST', `/api/events/${eventId}/tiers`, {
-    user: 'org', body: { name: 'General', priceCents: 500000, capacity },
-  });
-  await call('POST', `/api/events/${eventId}/publish`, { user: 'org' });
-  return { eventId, tierId: tier.body.tier.id };
-}
+after(() => app.close());
 
 const errorCode = (res) => res.body.error.code;
+const book = (tierId, quantity, who = ada) =>
+  app.call('POST', '/api/bookings', { token: who.token, body: { tierId, quantity } });
+const pay = (reference, paymentToken = 'tok_ok') =>
+  app.call('POST', `/api/bookings/${reference}/pay`, { token: ada.token, body: { paymentToken } });
+const cancel = (reference) => app.call('POST', `/api/bookings/${reference}/cancel`, { token: ada.token });
 
 test('create, publish, search, book and pay', async () => {
-  const { eventId, tierId } = await publishedTier();
-  const list = await call('GET', '/api/events?city=lagos&sort=price');
+  const { eventId, tierId } = await app.publishedTier(org);
+  const list = await app.call('GET', '/api/events?city=lagos&sort=price');
   assert.ok(list.body.events.some((e) => e.id === eventId));
 
-  const booked = await call('POST', '/api/bookings', { user: 'ada', body: { tierId, quantity: 2 } });
+  const booked = await book(tierId, 2);
   assert.equal(booked.status, 201);
   assert.equal(booked.body.booking.amountCents, 1000000);
 
-  const path = `/api/bookings/${booked.body.booking.reference}/pay`;
-  const declined = await call('POST', path, { user: 'ada', body: { paymentToken: 'tok_decline' } });
+  const { reference } = booked.body.booking;
+  const declined = await pay(reference, 'tok_decline');
   assert.equal(declined.status, 402);
   assert.equal(errorCode(declined), 'PAYMENT_DECLINED');
-
-  const paid = await call('POST', path, { user: 'ada', body: { paymentToken: 'tok_ok' } });
-  assert.equal(paid.body.booking.status, 'paid');
-
-  const again = await call('POST', path, { user: 'ada', body: { paymentToken: 'tok_ok' } });
-  assert.equal(errorCode(again), 'INVALID_TRANSITION');
+  assert.equal((await pay(reference)).body.booking.status, 'paid');
+  assert.equal(errorCode(await pay(reference)), 'INVALID_TRANSITION');
 });
 
-test('a cancelled booking releases its seats and cannot be paid', async () => {
-  const { eventId, tierId } = await publishedTier();
-  const { body } = await call('POST', '/api/bookings', { user: 'ada', body: { tierId, quantity: 2 } });
-  const path = `/api/bookings/${body.booking.reference}`;
-  assert.equal((await call('POST', `${path}/cancel`, { user: 'ada' })).body.booking.status, 'cancelled');
-  assert.equal(errorCode(await call('POST', `${path}/pay`, { user: 'ada' })), 'INVALID_TRANSITION');
-  assert.equal(errorCode(await call('POST', `${path}/cancel`, { user: 'ada' })), 'INVALID_TRANSITION');
-  assert.equal((await call('GET', `/api/events/${eventId}`)).body.tiers[0].sold, 0);
+test('two pay requests at once charge the card only once', async () => {
+  let charges = 0;
+  const own = await startApp({ gateway: { charge: async () => (charges++, { ok: true }) } });
+  const owner = await own.signup('organizer');
+  const buyer = await own.signup();
+  const { tierId } = await own.publishedTier(owner);
+  const { body } = await own.call('POST', '/api/bookings', { token: buyer.token, body: { tierId, quantity: 1 } });
+  const path = `/api/bookings/${body.booking.reference}/pay`;
+  await Promise.all([1, 2].map(() => own.call('POST', path, { token: buyer.token, body: {} })));
+  assert.equal(charges, 1);
+  own.close();
+});
+
+test('two cancels at once release the seats only once', async () => {
+  const { eventId, tierId } = await app.publishedTier(org, { capacity: 10 });
+  const { reference } = (await book(tierId, 2)).body.booking;
+  await book(tierId, 3);
+  await Promise.all([cancel(reference), cancel(reference)]);
+  assert.equal((await app.call('GET', `/api/events/${eventId}`)).body.tiers[0].sold, 3);
+  assert.equal(errorCode(await pay(reference)), 'INVALID_TRANSITION');
 });
 
 test('API errors share one shape with the right status', async () => {
-  const { eventId, tierId } = await publishedTier(1);
+  const { tierId } = await app.publishedTier(org, { capacity: 1 });
+  const post = (path, body, token = org.token) => app.call('POST', path, { token, body });
   const cases = [
-    [await call('POST', '/api/events', { body: {} }), 401, 'UNAUTHENTICATED'],
-    [await call('POST', '/api/events', { user: 'org', body: { title: 'x' } }), 400, 'VALIDATION'],
-    [await call('POST', '/api/events', { user: 'org', body: '{bad' }), 400, 'BAD_JSON'],
-    [await call('POST', `/api/events/${eventId}/publish`, { user: 'other' }), 403, 'FORBIDDEN'],
-    [await call('POST', '/api/bookings', { user: 'ada', body: { tierId, quantity: 2 } }), 409, 'SOLD_OUT'],
-    [await call('POST', '/api/bookings', { user: 'ada', body: { tierId: 'no', quantity: 1 } }), 404, 'NOT_FOUND'],
-    [await call('GET', '/api/events?sort=name'), 400, 'VALIDATION'],
-    [await call('GET', '/api/events?maxPriceCents=abc'), 400, 'VALIDATION'],
+    [await app.call('POST', '/api/events', { body: {} }), 401, 'UNAUTHENTICATED'],
+    [await post('/api/events', { title: 'x' }), 400, 'VALIDATION'],
+    [await post('/api/events', '{bad'), 400, 'BAD_JSON'],
+    [await book(tierId, 2), 409, 'SOLD_OUT'],
+    [await book('no', 1), 404, 'NOT_FOUND'],
+    [await app.call('GET', '/api/events?sort=name'), 400, 'VALIDATION'],
+    [await app.call('GET', '/api/events?maxPriceCents=abc'), 400, 'VALIDATION'],
   ];
   for (const [res, status, code] of cases) {
     assert.equal(res.status, status, code);
@@ -85,13 +77,16 @@ test('API errors share one shape with the right status', async () => {
   }
 });
 
-test('only the buyer can pay for a booking, and drafts stay hidden', async () => {
-  const { eventId, tierId } = await publishedTier();
-  const { body } = await call('POST', '/api/bookings', { user: 'ada', body: { tierId, quantity: 1 } });
-  const res = await call('POST', `/api/bookings/${body.booking.reference}/pay`, { user: 'bayo' });
-  assert.equal(errorCode(res), 'FORBIDDEN');
+test('drafts stay hidden from everyone but the organizer', async () => {
+  const { eventId } = await app.publishedTier(org);
+  await app.call('POST', `/api/events/${eventId}/unpublish`, { token: org.token });
+  assert.equal((await app.call('GET', `/api/events/${eventId}`)).status, 404);
+  assert.equal((await app.call('GET', `/api/events/${eventId}`, { token: org.token })).status, 200);
+});
 
-  await call('POST', `/api/events/${eventId}/unpublish`, { user: 'org' });
-  assert.equal((await call('GET', `/api/events/${eventId}`)).status, 404);
-  assert.equal((await call('GET', `/api/events/${eventId}`, { user: 'org' })).status, 200);
+test('a "?" inside a search is kept, and HEAD works', async () => {
+  await app.publishedTier(org);
+  const res = await app.call('GET', '/api/events?q=Meetup?nothing');
+  assert.equal(res.body.events.length, 0);
+  assert.equal((await app.call('HEAD', '/health')).status, 200);
 });

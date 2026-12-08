@@ -1,6 +1,7 @@
 import { getEvent, createBooking } from '../api.js';
 import { el, formatDate, formatMoney, dateTile } from '../ui.js';
 import { checkoutPanel } from '../checkout.js';
+import { renderNav } from '../session.js';
 
 const id = new URLSearchParams(location.search).get('id');
 const root = document.querySelector('#event');
@@ -35,6 +36,10 @@ function tierCard(tier) {
         checkout.scrollIntoView({ behavior: 'smooth' });
       } catch (error) {
         message.textContent = error.message;
+        if (error.code === 'UNAUTHENTICATED') {
+          message.append(' ', el('a', { href: '/login.html', text: 'Sign in' }));
+          renderNav();
+        }
         button.disabled = false;
       }
     },
@@ -75,4 +80,5 @@ async function render() {
   }
 }
 
+renderNav();
 render();

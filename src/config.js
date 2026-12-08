@@ -1,7 +1,15 @@
 import { fileURLToPath } from 'node:url';
 
+// Secrets live in .env, which Git ignores. Real environment variables win.
+try {
+  process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url)));
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+
 export const config = {
   port: Number(process.env.PORT) || 3000,
   databasePath:
     process.env.DATABASE_PATH || fileURLToPath(new URL('../data/ticketing.db', import.meta.url)),
+  authSecret: process.env.AUTH_SECRET,
 };
