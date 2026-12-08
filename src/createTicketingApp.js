@@ -8,6 +8,7 @@ import { createBookingService } from './services/bookingService.js';
 import { createSeatService } from './services/seatService.js';
 import { createWaitlistService } from './services/waitlistService.js';
 import { createMockPaymentGateway } from './lib/mockPaymentGateway.js';
+import { withPaystack } from './lib/paystackGateway.js';
 import { systemClock } from './lib/clock.js';
 import { runMaintenance } from './jobs/maintenance.js';
 import { createCheckinService } from './services/checkinService.js';
@@ -18,6 +19,7 @@ export function createTicketingApp({
   authSecret,
   ticketSecret,
   gateway = createMockPaymentGateway(),
+  paystack = null,
   clock = systemClock,
   limits = { login: 10, checkin: 60 },
 }) {
@@ -26,8 +28,9 @@ export function createTicketingApp({
   }
   if (authSecret === ticketSecret) throw new Error('AUTH_SECRET and TICKET_SECRET must be different');
   const seats = createSeatService(repo, clock);
-  const bookings = createBookingService(repo, gateway, clock, seats);
+  const bookings = createBookingService(repo, withPaystack(gateway, paystack), clock, seats);
   const services = {
+    paystack,
     auth: createAuthService(repo, authSecret),
     events: createEventService(repo, seats),
     bookings,

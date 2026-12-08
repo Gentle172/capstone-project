@@ -42,7 +42,9 @@ export const getEvent = (eventId) => get(`/api/events/${id(eventId)}`);
 export const createBooking = (details) => post('/api/bookings', details);
 export const listBookings = () => get('/api/bookings');
 export const pay = (reference, details) => post(`/api/bookings/${id(reference)}/pay`, details);
-export const cancelBooking = (reference) => post(`/api/bookings/${id(reference)}/cancel`);
+export const getConfig = () => get('/api/config');
+export const startPaystack = (reference) => post(`/api/bookings/${id(reference)}/paystack`);
+export const cancelBooking =(reference) => post(`/api/bookings/${id(reference)}/cancel`);
 
 export const refundQuote = (reference) => get(`/api/bookings/${id(reference)}/refund-quote`);
 

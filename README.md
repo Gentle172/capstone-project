@@ -82,6 +82,8 @@ If you have a database from an earlier build, delete the `data/` folder first.
 
 **Demo path:** sign up a staff account, then an organizer who creates an event, adds a tier, publishes it and assigns the staff email. Sign up an attendee, book, pay (a card number ending 0002 is declined) and open **My tickets** for the QR code. Sign in as staff, paste the ticket code and check in twice.
 
+**Optional Paystack test mode:** put your test secret key (`sk_test_...`) in `PAYSTACK_SECRET_KEY` in `.env` and restart. Checkout then also offers **Pay with Paystack (test)**. Live keys are refused, and the mock card keeps working.
+
 See also [docs/security-checklist.md](docs/security-checklist.md) and [docs/api-examples.md](docs/api-examples.md).
 
 ## Build 1: run it

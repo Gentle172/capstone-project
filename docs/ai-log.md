@@ -87,6 +87,14 @@ For each important prompt: what I asked, what came back, and what was wrong.
 - **What was different from the brief:** The prompt expects a vendored `public/js/qr.js`, but none came with the starter. Claude wrote a small encoder of its own (one QR size, up to 106 bytes) and checked it by decoding its output with the macOS barcode reader.
 - **How it was checked:** `npm test`, plus a scripted click-through in a headless browser: publish, book, declined card, pay, QR drawn, first scan admitted, second scan and an edited code refused. This also covers the booking click-through that Build 6 was missing. It was not a visual check of every screen.
 
+## Extra: Paystack test mode
+
+### Prompt: let checkout use Paystack test keys
+- **What I asked:** Claude Code to add Paystack test payments, with the key kept in `.env`. The course only asks for mock payment, which stays the default.
+- **What came back:** A second payment gateway, a checkout button and `test/paystack.test.js`.
+- **What had to be guarded:** The browser's word that a payment succeeded is not trusted. The server asks Paystack, checks status, amount and currency, and requires the payment reference to belong to that booking.
+- **What is not verified:** The tests use a fake Paystack. A payment against Paystack's real test service has not been run yet. There is no webhook (see the security checklist).
+
 ## The "AI got this wrong" story
 
 The first version of payment, written by Claude and merged with passing tests, charged the card **twice** when two pay requests arrived together. It read the booking as unpaid in both requests before either one saved. The tests passed because none of them sent two requests at once. The fix is to claim the booking in one conditional update before charging, and a test now sends both requests together.

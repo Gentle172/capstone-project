@@ -22,6 +22,16 @@ export function createBookingService(repo, gateway, clock = systemClock, seats =
     return booking;
   }
 
+  // The booking, only if it can still be paid for.
+  async function requirePayable(userId, reference) {
+    const booking = await requireOwnBooking(userId, reference);
+    if (holdExpired(booking)) {
+      throw new DomainError('BOOKING_EXPIRED', 'The hold on these seats has expired');
+    }
+    assertTransition(booking.status, 'paid');
+    return booking;
+  }
+
   async function eventOf(booking) {
     const tier = await repo.getTier(booking.tierId);
     return { tier, event: await repo.getEvent(tier.eventId) };
@@ -91,18 +101,20 @@ export function createBookingService(repo, gateway, clock = systemClock, seats =
       return Promise.all((await repo.listBookingsByUser(userId)).map(withDetails));
     },
 
+    requirePayable,
+
     async pay(userId, reference, { paymentToken }) {
-      const booking = await requireOwnBooking(userId, reference);
-      if (holdExpired(booking)) {
-        throw new DomainError('BOOKING_EXPIRED', 'The hold on these seats has expired');
-      }
-      assertTransition(booking.status, 'paid');
+      const booking = await requirePayable(userId, reference);
       // Claim first, charge second: a double click cannot charge twice.
       if (!(await repo.claimPayment(reference, clock.now().toISOString()))) {
         throw new DomainError('PAYMENT_IN_PROGRESS', 'This booking is already being paid for');
       }
       try {
-        const payment = await gateway.charge({ amountCents: booking.amountCents, paymentToken });
+        const payment = await gateway.charge({
+          bookingReference: reference,
+          amountCents: booking.amountCents,
+          paymentToken,
+        });
         if (!payment.ok) {
           throw new DomainError('PAYMENT_DECLINED', 'The card was declined. You can try again');
         }

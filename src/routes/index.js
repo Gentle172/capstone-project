@@ -1,8 +1,9 @@
 // Each route checks who is asking, calls one service and shapes the reply.
 import { registerAuthRoutes } from './auth.js';
+import { DomainError } from '../domain/errors.js';
 
 export function registerRoutes(router, services, guards) {
-  const { events, bookings, waitlist, checkin } = services;
+  const { events, bookings, waitlist, checkin, paystack } = services;
   const { requireUser, requireRole, limitCheckin } = guards;
   const organizer = (req) => requireRole(req, 'organizer').then((user) => user.id);
   const attendee = (req) => requireRole(req, 'attendee').then((user) => user.id);
@@ -93,7 +94,22 @@ export function registerRoutes(router, services, guards) {
     body: { booking: await bookings.pay(await attendee(req), params.reference, body) },
   }));
 
-  router.add('POST', '/api/bookings/:reference/cancel', async ({ req, params }) => ({
+  router.add('GET', '/api/config', async () => ({ body: { paystack: Boolean(paystack) } }));
+
+  router.add('POST', '/api/bookings/:reference/paystack', async ({ req, params }) => {
+    const user = await requireRole(req, 'attendee');
+    if (!paystack) throw new DomainError('NOT_FOUND', 'Paystack is not configured');
+    const booking = await bookings.requirePayable(user.id, params.reference);
+    return {
+      body: await paystack.start({
+        bookingReference: booking.reference,
+        email: user.email,
+        amountCents: booking.amountCents,
+      }),
+    };
+  });
+
+  router.add('POST', '/api/bookings/:reference/cancel',async ({ req, params }) => ({
     body: { booking: await bookings.cancel(await attendee(req), params.reference) },
   }));
 
