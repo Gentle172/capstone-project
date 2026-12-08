@@ -47,7 +47,13 @@ export function createPaystackGateway({ secretKey, appUrl, fetch = globalThis.fe
         return { ok: false };
       }
       const data = await api('GET', `/transaction/verify/${reference}`);
-      const ok = data.status === 'success' && data.amount === amountCents && data.currency === 'NGN';
+      // An account can add its fee on top, so "amount" may be more than the
+      // price. The price asked for must match, and at least that much be taken.
+      const ok =
+        data.status === 'success' &&
+        data.currency === 'NGN' &&
+        (data.requested_amount ?? data.amount) === amountCents &&
+        data.amount >= amountCents;
       return ok ? { ok, transactionId: paymentToken } : { ok };
     },
 

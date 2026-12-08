@@ -4,14 +4,14 @@ import assert from 'node:assert/strict';
 import { createPaystackGateway } from '../src/lib/paystackGateway.js';
 import { startApp } from './helpers.js';
 
-function fakePaystack({ status = 'success', amount = 500000 } = {}) {
+function fakePaystack({ status = 'success', amount = 500000, requested = amount } = {}) {
   const calls = [];
   const fetch = async (url, { method, body }) => {
     const path = new URL(url).pathname;
     calls.push({ method, path, body: body && JSON.parse(body) });
     const data = path.endsWith('/initialize')
       ? { authorization_url: 'https://checkout.paystack.com/abc' }
-      : { status, amount, currency: 'NGN' };
+      : { status, amount, requested_amount: requested, currency: 'NGN' };
     return { ok: true, json: async () => ({ status: true, data }) };
   };
   const gateway = createPaystackGateway({ secretKey: 'sk_test_fake', appUrl: 'http://localhost:3000', fetch });
@@ -67,12 +67,20 @@ test('one payment cannot be used for a second booking', async () => {
 });
 
 test('a wrong amount or an unfinished payment is not accepted', async () => {
-  for (const fake of [{ amount: 100 }, { status: 'abandoned' }]) {
+  // The last one is a part payment: the full price was asked, less was taken.
+  for (const fake of [{ amount: 100 }, { status: 'abandoned' }, { amount: 100, requested: 500000 }]) {
     const { app, book, pay } = await booked(fakePaystack(fake).gateway);
     const reference = await book();
     assert.equal((await pay(reference, `ps:${reference}-abc`)).body.error.code, 'PAYMENT_DECLINED');
     app.close();
   }
+});
+
+test('a payment with the fee added on top is accepted', async () => {
+  const { app, book, pay } = await booked(fakePaystack({ amount: 517767, requested: 500000 }).gateway);
+  const reference = await book();
+  assert.equal((await pay(reference, `ps:${reference}-abc`)).body.booking.status, 'paid');
+  app.close();
 });
 
 test('without a key, a made-up Paystack token is declined', async () => {
