@@ -20,9 +20,27 @@ export function createEventService(repo) {
       return repo.insertEvent(buildEvent({ ...data, organizerId: userId }));
     },
 
+    async update(userId, eventId, changes) {
+      const current = await requireOwnEvent(userId, eventId);
+      // Re-run the creation rules on the merged result.
+      const { title, city, venue, startsAt } = buildEvent({ ...current, ...changes, organizerId: userId });
+      return repo.updateEvent(eventId, { title, city, venue, startsAt });
+    },
+
     async addTier(userId, eventId, data) {
       await requireOwnEvent(userId, eventId);
       return repo.insertTier(buildTier(eventId, data));
+    },
+
+    async updateTier(userId, tierId, changes) {
+      const tier = await repo.getTier(tierId);
+      if (!tier) throw new DomainError('NOT_FOUND', 'Ticket tier not found');
+      await requireOwnEvent(userId, tier.eventId);
+      const next = buildTier(tier.eventId, { ...tier, ...changes });
+      if (!(await repo.updateTier(tierId, next))) {
+        throw new DomainError('INVALID_STATE', 'Capacity cannot go below the seats already sold');
+      }
+      return repo.getTier(tierId);
     },
 
     async publish(userId, eventId) {
@@ -45,6 +63,19 @@ export function createEventService(repo) {
         throw new DomainError('NOT_FOUND', 'Event not found');
       }
       return { event, tiers: await repo.listTiers(eventId) };
+    },
+
+    async listOwn(userId) {
+      const own = (await repo.listEvents()).filter((event) => event.organizerId === userId);
+      return Promise.all(own.map(async (event) => ({ ...event, tiers: await repo.listTiers(event.id) })));
+    },
+
+    async bookingsFor(userId, eventId) {
+      await requireOwnEvent(userId, eventId);
+      const list = await repo.listBookingsByEvent(eventId);
+      return list.map(({ reference, tierId, quantity, amountCents, status }) => ({
+        reference, tierId, quantity, amountCents, status,
+      }));
     },
 
     async search(query) {

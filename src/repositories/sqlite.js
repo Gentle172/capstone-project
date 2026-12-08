@@ -7,11 +7,25 @@ export function createSqliteRepository(db) {
   };
   const many = (sql, ...values) => db.prepare(sql).all(...values).map((row) => ({ ...row }));
   const run = (sql, ...values) => db.prepare(sql).run(...values);
+  const changedOne = (sql, ...values) => run(sql, ...values).changes === 1;
 
-  // There is no signup until Build 7, but foreign keys need a user row.
+  // Scripts and tests may use ids that never signed up.
   const ensureUser = (id) => run('INSERT OR IGNORE INTO users (id) VALUES (?)', id);
 
   const repo = {
+    async insertUser(u) {
+      return changedOne(
+        'INSERT OR IGNORE INTO users (id, email, passwordHash, role) VALUES (?, ?, ?, ?)',
+        u.id, u.email, u.passwordHash, u.role,
+      );
+    },
+    async getUserById(id) {
+      return one('SELECT * FROM users WHERE id = ?', id);
+    },
+    async getUserByEmail(email) {
+      return one('SELECT * FROM users WHERE email = ?', email);
+    },
+
     async insertEvent(e) {
       ensureUser(e.organizerId);
       run(
@@ -45,12 +59,12 @@ export function createSqliteRepository(db) {
     async getTier(id) {
       return one('SELECT * FROM ticket_tiers WHERE id = ?', id);
     },
-    async saveTier(t) {
-      run(
-        'UPDATE ticket_tiers SET name = ?, priceCents = ?, capacity = ?, sold = ? WHERE id = ?',
-        t.name, t.priceCents, t.capacity, t.sold, t.id,
+    // "sold" is left alone: only reserveSeats and releaseSeats may change it.
+    async updateTier(id, { name, priceCents, capacity }) {
+      return changedOne(
+        'UPDATE ticket_tiers SET name = ?, priceCents = ?, capacity = ? WHERE id = ? AND sold <= ?',
+        name, priceCents, capacity, id, capacity,
       );
-      return { ...t };
     },
     async listTiers(eventId) {
       return many('SELECT * FROM ticket_tiers WHERE eventId = ?', eventId);
@@ -58,11 +72,10 @@ export function createSqliteRepository(db) {
 
     // One statement checks and takes the seats, so nothing can slip in between.
     async reserveSeats(tierId, quantity) {
-      const result = run(
+      return changedOne(
         'UPDATE ticket_tiers SET sold = sold + ? WHERE id = ? AND sold + ? <= capacity',
         quantity, tierId, quantity,
       );
-      return result.changes === 1;
     },
     async releaseSeats(tierId, quantity) {
       run('UPDATE ticket_tiers SET sold = sold - ? WHERE id = ? AND sold >= ?', quantity, tierId, quantity);
@@ -71,18 +84,41 @@ export function createSqliteRepository(db) {
     async insertBooking(b) {
       ensureUser(b.userId);
       run(
-        'INSERT INTO bookings (id, reference, userId, tierId, quantity, amountCents, status, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        b.id, b.reference, b.userId, b.tierId, b.quantity, b.amountCents, b.status, b.createdAt,
+        'INSERT INTO bookings (id, reference, userId, tierId, quantity, amountCents, status, createdAt, expiresAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        b.id, b.reference, b.userId, b.tierId, b.quantity, b.amountCents, b.status, b.createdAt, b.expiresAt,
       );
-      return { ...b };
+      return repo.getBooking(b.reference);
     },
     async getBooking(reference) {
       return one('SELECT * FROM bookings WHERE reference = ?', reference);
     },
-    async updateBooking(reference, patch) {
+    async listBookingsByUser(userId) {
+      return many('SELECT * FROM bookings WHERE userId = ? ORDER BY createdAt DESC', userId);
+    },
+    async listBookingsByEvent(eventId) {
+      return many(
+        'SELECT b.* FROM bookings b JOIN ticket_tiers t ON t.id = b.tierId WHERE t.eventId = ? ORDER BY b.createdAt',
+        eventId,
+      );
+    },
+    // Compare-and-set: only succeeds if the booking is still in "from".
+    async transitionBooking(reference, from, to, patch = {}) {
       const b = { ...(await repo.getBooking(reference)), ...patch };
-      run('UPDATE bookings SET status = ? WHERE reference = ?', b.status, reference);
-      return b;
+      return changedOne(
+        'UPDATE bookings SET status = ?, paymentRef = ?, refundCents = ?, cancelReason = ?, checkedInAt = ? WHERE reference = ? AND status = ?',
+        to, b.paymentRef ?? null, b.refundCents ?? null, b.cancelReason ?? null, b.checkedInAt ?? null,
+        reference, from,
+      );
+    },
+    // Only one payment attempt at a time may hold a booking.
+    async claimPayment(reference, at) {
+      return changedOne(
+        "UPDATE bookings SET paymentStartedAt = ? WHERE reference = ? AND status = 'pending' AND paymentStartedAt IS NULL",
+        at, reference,
+      );
+    },
+    async releasePayment(reference) {
+      run('UPDATE bookings SET paymentStartedAt = NULL WHERE reference = ?', reference);
     },
   };
   return repo;

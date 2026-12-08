@@ -27,13 +27,19 @@ CREATE TABLE IF NOT EXISTS ticket_tiers (
 );
 
 CREATE TABLE IF NOT EXISTS bookings (
-  id          TEXT PRIMARY KEY,
-  reference   TEXT NOT NULL UNIQUE,
-  userId      TEXT NOT NULL REFERENCES users (id),
-  tierId      TEXT NOT NULL REFERENCES ticket_tiers (id),
-  quantity    INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 10),
-  amountCents INTEGER NOT NULL CHECK (amountCents >= 0),
-  status      TEXT NOT NULL
-              CHECK (status IN ('pending', 'paid', 'cancelled', 'refunded', 'checked_in')),
-  createdAt   TEXT NOT NULL
+  id               TEXT PRIMARY KEY,
+  reference        TEXT NOT NULL UNIQUE,
+  userId           TEXT NOT NULL REFERENCES users (id),
+  tierId           TEXT NOT NULL REFERENCES ticket_tiers (id),
+  quantity         INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 10),
+  amountCents      INTEGER NOT NULL CHECK (amountCents >= 0),
+  status           TEXT NOT NULL
+                   CHECK (status IN ('pending', 'paid', 'cancelled', 'refunded', 'checked_in')),
+  createdAt        TEXT NOT NULL,
+  expiresAt        TEXT NOT NULL,
+  paymentStartedAt TEXT,
+  paymentRef       TEXT,
+  refundCents      INTEGER,
+  cancelReason     TEXT,
+  checkedInAt      TEXT
 );

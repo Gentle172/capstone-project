@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+    <script type="module" src="/js/pages/login.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/">Gather</a>
+      <nav class="nav" id="nav" aria-label="Main"></nav>
+    </header>
+    <main class="page narrow">
+      <h1 id="heading">Sign in</h1>
+      <form class="stack card" id="form">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="password">Password (at least 8 characters)</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" minlength="8" required />
+        </div>
+        <div class="field" id="role-field" hidden>
+          <label for="role">I am an</label>
+          <select id="role" name="role">
+            <option value="attendee">Attendee</option>
+            <option value="organizer">Organizer</option>
+            <option value="staff">Staff member</option>
+          </select>
+        </div>
+        <p class="error" id="message" role="alert"></p>
+        <button type="submit" id="submit">Sign in</button>
+        <button type="button" class="secondary" id="switch">Create an account</button>
+      </form>
+    </main>
+  </body>
+</html>

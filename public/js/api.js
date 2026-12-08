@@ -1,58 +1,53 @@
-// The only file that touches data. Same shapes as docs/api-examples.md.
-// Build 7 swaps the mock data for fetch without changing the pages.
-import { mockEvents } from './mockData.js';
+// The only file that talks to the server. Pages never call fetch themselves.
+import { getSession, clearSession } from './session.js';
 
-const bookings = new Map();
-const fail = (code, message) => Promise.reject(Object.assign(new Error(message), { code }));
-
-function summary({ event, tiers }) {
-  return {
-    ...event,
-    minPriceCents: Math.min(...tiers.map((t) => t.priceCents)),
-    seatsLeft: tiers.reduce((total, t) => total + t.capacity - t.sold, 0),
-  };
+async function request(method, path, body) {
+  const session = getSession();
+  let res;
+  try {
+    res = await fetch(path, {
+      method,
+      headers: {
+        ...(body && { 'content-type': 'application/json' }),
+        ...(session && { authorization: `Bearer ${session.token}` }),
+      },
+      body: body && JSON.stringify(body),
+    });
+  } catch {
+    throw new Error('Cannot reach the server. Check your connection.');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (data.error?.code === 'UNAUTHENTICATED') clearSession();
+    throw Object.assign(new Error(data.error?.message ?? 'Request failed'), { code: data.error?.code });
+  }
+  return data;
 }
 
-export async function listEvents({ q = '', city = '', maxPriceCents, sort = 'date' } = {}) {
-  const needle = q.trim().toLowerCase();
-  const events = mockEvents
-    .map(summary)
-    .filter((e) => `${e.title}\n${e.venue}`.toLowerCase().includes(needle))
-    .filter((e) => !city || e.city === city)
-    .filter((e) => !maxPriceCents || e.minPriceCents <= maxPriceCents);
-  const compare = {
-    date: (a, b) => a.startsAt.localeCompare(b.startsAt),
-    price: (a, b) => a.minPriceCents - b.minPriceCents,
-    availability: (a, b) => b.seatsLeft - a.seatsLeft,
-  }[sort];
-  return { events: events.sort(compare) };
-}
+const get = (path) => request('GET', path);
+const post = (path, body = {}) => request('POST', path, body);
+const id = encodeURIComponent;
 
-export async function getEvent(id) {
-  const found = mockEvents.find((item) => item.event.id === id);
-  return found ? structuredClone(found) : fail('NOT_FOUND', 'Event not found');
-}
+export const signup = (details) => post('/api/auth/signup', details);
+export const login = (details) => post('/api/auth/login', details);
 
-export async function createBooking({ tierId, quantity }) {
-  const tier = mockEvents.flatMap((item) => item.tiers).find((t) => t.id === tierId);
-  if (!tier || tier.capacity - tier.sold < quantity) return fail('SOLD_OUT', 'Not enough seats left');
-  tier.sold += quantity;
-  const booking = {
-    reference: Math.random().toString(36).slice(2, 10).toUpperCase(),
-    tierId,
-    quantity,
-    amountCents: tier.priceCents * quantity,
-    status: 'pending',
-    expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
-  };
-  bookings.set(booking.reference, booking);
-  return { booking: { ...booking } };
+export function listEvents(criteria = {}) {
+  const query = new URLSearchParams(
+    Object.entries(criteria).filter(([, value]) => value !== undefined && value !== ''),
+  );
+  return get(`/api/events?${query}`);
 }
+export const getEvent = (eventId) => get(`/api/events/${id(eventId)}`);
 
-export async function pay(reference, { paymentToken }) {
-  const booking = bookings.get(reference);
-  if (!booking) return fail('NOT_FOUND', 'Booking not found');
-  if (paymentToken === 'tok_decline') return fail('PAYMENT_DECLINED', 'The card was declined. You can try again');
-  booking.status = 'paid';
-  return { booking: { ...booking } };
-}
+export const createBooking = (details) => post('/api/bookings', details);
+export const listBookings = () => get('/api/bookings');
+export const pay = (reference, details) => post(`/api/bookings/${id(reference)}/pay`, details);
+export const cancelBooking = (reference) => post(`/api/bookings/${id(reference)}/cancel`);
+
+export const listOwnEvents = () => get('/api/organizer/events');
+export const createEvent = (details) => post('/api/events', details);
+export const addTier = (eventId, details) => post(`/api/events/${id(eventId)}/tiers`, details);
+export const updateEvent = (eventId, changes) => request('PATCH', `/api/events/${id(eventId)}`, changes);
+export const setPublished = (eventId, published) =>
+  post(`/api/events/${id(eventId)}/${published ? 'publish' : 'unpublish'}`);
+export const listEventBookings = (eventId) => get(`/api/events/${id(eventId)}/bookings`);

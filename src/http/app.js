@@ -13,6 +13,7 @@ const STATUS = {
   VALIDATION: 400,
   BAD_JSON: 400,
   UNAUTHENTICATED: 401,
+  INVALID_CREDENTIALS: 401,
   PAYMENT_DECLINED: 402,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
@@ -93,11 +94,15 @@ export function createApp({ register = () => {}, publicDir = PUBLIC_DIR } = {}) 
   return createServer(async (req, res) => {
     try {
       // The path is taken as sent, so "..%2f" tricks reach the check in serveStatic.
-      const [path, search = ''] = req.url.split('?', 2);
-      const match = router.match(req.method, path);
+      const mark = req.url.indexOf('?');
+      const path = mark === -1 ? req.url : req.url.slice(0, mark);
+      const search = mark === -1 ? '' : req.url.slice(mark + 1);
+      // HEAD is a GET without the body; Node leaves the body out by itself.
+      const method = req.method === 'HEAD' ? 'GET' : req.method;
+      const match = router.match(method, path);
 
       if (match) {
-        const body = req.method === 'GET' ? {} : await readJson(req);
+        const body = method === 'GET' ? {} : await readJson(req);
         const result = await match.handler({
           req,
           params: match.params,
@@ -105,7 +110,7 @@ export function createApp({ register = () => {}, publicDir = PUBLIC_DIR } = {}) 
           body,
         });
         sendJson(res, result.status ?? 200, result.body);
-      } else if (req.method === 'GET' && !path.startsWith('/api/')) {
+      } else if (method === 'GET' && !path.startsWith('/api/')) {
         await serveStatic(res, path, publicDir);
       } else {
         throw new DomainError('NOT_FOUND', 'Not found');

@@ -1,6 +1,8 @@
 // Data access only. Everything is copied on the way in and out, so a service
 // cannot change stored data by accident, just as with a real database.
+// Methods that check and change do so without an await in between.
 export function createMemoryRepository() {
+  const users = new Map();
   const events = new Map();
   const tiers = new Map();
   const bookings = new Map(); // keyed by reference
@@ -10,8 +12,21 @@ export function createMemoryRepository() {
     map.set(key, { ...value });
     return { ...value };
   };
+  const where = (map, test) => [...map.values()].filter(test).map(copy);
 
   return {
+    async insertUser(user) {
+      if (where(users, (u) => u.email === user.email).length) return false;
+      save(users, user.id, user);
+      return true;
+    },
+    async getUserById(id) {
+      return copy(users.get(id));
+    },
+    async getUserByEmail(email) {
+      return where(users, (u) => u.email === email)[0] ?? null;
+    },
+
     async insertEvent(event) {
       return save(events, event.id, event);
     },
@@ -22,7 +37,7 @@ export function createMemoryRepository() {
       return save(events, id, { ...events.get(id), ...patch });
     },
     async listEvents() {
-      return [...events.values()].map(copy);
+      return where(events, () => true);
     },
 
     async insertTier(tier) {
@@ -31,14 +46,16 @@ export function createMemoryRepository() {
     async getTier(id) {
       return copy(tiers.get(id));
     },
-    async saveTier(tier) {
-      return save(tiers, tier.id, tier);
+    async updateTier(id, { name, priceCents, capacity }) {
+      const tier = tiers.get(id);
+      if (!tier || tier.sold > capacity) return false;
+      Object.assign(tier, { name, priceCents, capacity });
+      return true;
     },
     async listTiers(eventId) {
-      return [...tiers.values()].filter((tier) => tier.eventId === eventId).map(copy);
+      return where(tiers, (t) => t.eventId === eventId);
     },
 
-    // No await between the check and the change, so no other request can run.
     async reserveSeats(tierId, quantity) {
       const tier = tiers.get(tierId);
       if (!tier || tier.sold + quantity > tier.capacity) return false;
@@ -56,8 +73,27 @@ export function createMemoryRepository() {
     async getBooking(reference) {
       return copy(bookings.get(reference));
     },
-    async updateBooking(reference, patch) {
-      return save(bookings, reference, { ...bookings.get(reference), ...patch });
+    async listBookingsByUser(userId) {
+      return where(bookings, (b) => b.userId === userId).reverse();
+    },
+    async listBookingsByEvent(eventId) {
+      return where(bookings, (b) => tiers.get(b.tierId)?.eventId === eventId);
+    },
+    async transitionBooking(reference, from, to, patch = {}) {
+      const booking = bookings.get(reference);
+      if (!booking || booking.status !== from) return false;
+      Object.assign(booking, patch, { status: to });
+      return true;
+    },
+    async claimPayment(reference, at) {
+      const booking = bookings.get(reference);
+      if (!booking || booking.status !== 'pending' || booking.paymentStartedAt) return false;
+      booking.paymentStartedAt = at;
+      return true;
+    },
+    async releasePayment(reference) {
+      const booking = bookings.get(reference);
+      if (booking) booking.paymentStartedAt = null;
     },
   };
 }
