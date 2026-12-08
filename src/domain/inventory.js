@@ -42,16 +42,16 @@ function getTier(store, tierId) {
 }
 
 export function createEvent(store, { title, city, venue = '', startsAt, organizerId }) {
-  const date = new Date(startsAt);
+  const date = new Date(requireText(startsAt, 'startsAt'));
   if (Number.isNaN(date.getTime())) {
     throw new DomainError('VALIDATION', 'startsAt must be a valid date');
   }
   const event = {
     id: newId(),
-    organizerId,
+    organizerId: requireText(organizerId, 'organizerId'),
     title: requireText(title, 'Title'),
     city: requireText(city, 'City'),
-    venue: String(venue).trim(),
+    venue: String(venue ?? '').trim(),
     startsAt: date.toISOString(),
     status: 'draft',
     tierIds: [],
@@ -89,6 +89,8 @@ export function bookTickets(store, tierId, userId, quantity) {
     throw new DomainError('VALIDATION', `quantity must be between 1 and ${MAX_TICKETS_PER_BOOKING}`);
   }
 
+  const buyer = requireText(userId, 'userId');
+
   const left = seatsLeft(tier);
   if (left < quantity) {
     const message = left === 0 ? `${tier.name} is sold out` : `Only ${left} ticket(s) left in ${tier.name}`;
@@ -105,7 +107,7 @@ export function bookTickets(store, tierId, userId, quantity) {
   const booking = {
     id: newId(),
     reference,
-    userId,
+    userId: buyer,
     tierId,
     quantity,
     amountCents: tier.priceCents * quantity,
@@ -141,7 +143,7 @@ export function joinWaitlist(store, tierId, userId, quantity) {
     throw new DomainError('NOT_SOLD_OUT', 'Seats are available, so book them instead');
   }
   const queue = store.waitlists.get(tierId);
-  queue.enqueue({ userId, quantity });
+  queue.enqueue({ userId: requireText(userId, 'userId'), quantity });
   return { position: queue.size };
 }
 
