@@ -37,6 +37,19 @@ curl -X POST localhost:3000/api/bookings/$REF/cancel -H "authorization: Bearer $
 curl localhost:3000/api/organizer/events -H "authorization: Bearer $ORG"
 curl localhost:3000/api/events/$EVENT/bookings -H "authorization: Bearer $ORG"
 curl -X POST localhost:3000/api/events/$EVENT/unpublish -H "authorization: Bearer $ORG"
+
+# 8. Refund quote and waitlist (join only works on a sold-out tier)
+curl localhost:3000/api/bookings/$REF/refund-quote -H "authorization: Bearer $ADA"
+curl -X POST localhost:3000/api/waitlist -H "authorization: Bearer $ADA" -d '{"tierId":"'$TIER'","quantity":1}'
+curl localhost:3000/api/waitlist -H "authorization: Bearer $ADA"
+curl -X POST localhost:3000/api/waitlist/$ENTRY/accept -H "authorization: Bearer $ADA"
+
+# 9. Door check-in (save the staff token as DOOR; CODE is a paid booking's "ticketCode")
+curl -X POST localhost:3000/api/auth/signup -d '{"email":"door@example.com","password":"password123","role":"staff"}'
+curl -X POST localhost:3000/api/events/$EVENT/staff -H "authorization: Bearer $ORG" -d '{"email":"door@example.com"}'
+curl localhost:3000/api/staff/events -H "authorization: Bearer $DOOR"
+curl -X POST localhost:3000/api/checkin -H "authorization: Bearer $DOOR" \
+  -d '{"eventId":"'$EVENT'","code":"'$CODE'"}'
 ```
 
 Errors always look like `{"error":{"code":"SOLD_OUT","message":"..."}}`.

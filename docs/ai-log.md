@@ -78,3 +78,15 @@ For each important prompt: what I asked, what came back, and what was wrong.
   - A payment finishing just after the booking was cancelled would have kept the money; it is now refunded at once.
   - The instructor's debugging exercise was not provided, so the write-up uses a real bug from this project.
 - **Rules I was unsure about:** the waitlist is strictly first in line, so if the first person wants 2 seats and 1 is free, that seat goes on public sale. Offers last 30 minutes and holds 10; the brief gives no numbers.
+
+## Build 9
+
+### Prompt 1: QR check-in, CI and security (docs/build-9.md)
+- **What I asked:** Claude Code to complete Build 9 from the prompt in its brief, then review it.
+- **What came back:** Signed ticket codes, the check-in service and page, staff assignment, security headers, rate limiting, the GitHub Actions workflow, the security checklist and `test/checkin.test.js`.
+- **What was different from the brief:** The prompt expects a vendored `public/js/qr.js`, but none came with the starter. Claude wrote a small encoder of its own (one QR size, up to 106 bytes) and checked it by decoding its output with the macOS barcode reader.
+- **How it was checked:** `npm test`, plus a scripted click-through in a headless browser: publish, book, declined card, pay, QR drawn, first scan admitted, second scan and an edited code refused. This also covers the booking click-through that Build 6 was missing. It was not a visual check of every screen.
+
+## The "AI got this wrong" story
+
+The first version of payment, written by Claude and merged with passing tests, charged the card **twice** when two pay requests arrived together. It read the booking as unpaid in both requests before either one saved. The tests passed because none of them sent two requests at once. The fix is to claim the booking in one conditional update before charging, and a test now sends both requests together.
