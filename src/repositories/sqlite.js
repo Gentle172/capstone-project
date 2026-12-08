@@ -56,6 +56,18 @@ export function createSqliteRepository(db) {
       return many('SELECT * FROM ticket_tiers WHERE eventId = ?', eventId);
     },
 
+    // One statement checks and takes the seats, so nothing can slip in between.
+    async reserveSeats(tierId, quantity) {
+      const result = run(
+        'UPDATE ticket_tiers SET sold = sold + ? WHERE id = ? AND sold + ? <= capacity',
+        quantity, tierId, quantity,
+      );
+      return result.changes === 1;
+    },
+    async releaseSeats(tierId, quantity) {
+      run('UPDATE ticket_tiers SET sold = sold - ? WHERE id = ? AND sold >= ?', quantity, tierId, quantity);
+    },
+
     async insertBooking(b) {
       ensureUser(b.userId);
       run(

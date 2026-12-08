@@ -20,22 +20,26 @@ export function createBookingService(repo, gateway) {
         throw new DomainError('NOT_FOUND', 'Ticket tier not found');
       }
 
-      // Read, check, then save. Build 5 shows why this is not safe.
-      if (tier.capacity - tier.sold < quantity) {
+      if (!(await repo.reserveSeats(tier.id, quantity))) {
         throw new DomainError('SOLD_OUT', `Not enough seats left in ${tier.name}`);
       }
-      await repo.saveTier({ ...tier, sold: tier.sold + quantity });
 
-      return repo.insertBooking({
-        id: newId(),
-        reference: newReference(),
-        userId,
-        tierId: tier.id,
-        quantity,
-        amountCents: tier.priceCents * quantity,
-        status: 'pending',
-        createdAt: new Date().toISOString(),
-      });
+      try {
+        return await repo.insertBooking({
+          id: newId(),
+          reference: newReference(),
+          userId,
+          tierId: tier.id,
+          quantity,
+          amountCents: tier.priceCents * quantity,
+          status: 'pending',
+          createdAt: new Date().toISOString(),
+        });
+      } catch (error) {
+        // Never keep seats for a booking that was not saved.
+        await repo.releaseSeats(tier.id, quantity);
+        throw error;
+      }
     },
 
     get: requireOwnBooking,
@@ -56,8 +60,7 @@ export function createBookingService(repo, gateway) {
       if (booking.status !== 'pending') {
         throw new DomainError('INVALID_STATE', 'Only unpaid bookings can be cancelled for now');
       }
-      const tier = await repo.getTier(booking.tierId);
-      await repo.saveTier({ ...tier, sold: tier.sold - booking.quantity });
+      await repo.releaseSeats(booking.tierId, booking.quantity);
       return repo.updateBooking(reference, { status: 'cancelled' });
     },
   };
