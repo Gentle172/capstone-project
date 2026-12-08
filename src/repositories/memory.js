@@ -7,6 +7,7 @@ export function createMemoryRepository() {
   const tiers = new Map();
   const bookings = new Map(); // keyed by reference
   const waitlist = new Map();
+  const staff = new Set();
 
   const copy = (value) => (value ? { ...value } : null);
   const save = (map, key, value) => {
@@ -100,6 +101,16 @@ export function createMemoryRepository() {
       return where(bookings, (b) =>
         b.status === 'pending' && b.expiresAt <= now
         && (!b.paymentStartedAt || b.paymentStartedAt <= stalePayment));
+    },
+
+    async addStaff(eventId, userId) {
+      staff.add(`${eventId}:${userId}`);
+    },
+    async isStaff(eventId, userId) {
+      return staff.has(`${eventId}:${userId}`);
+    },
+    async listStaffEvents(userId) {
+      return where(events, (e) => staff.has(`${e.id}:${userId}`));
     },
 
     async insertWaitlist(entry) {

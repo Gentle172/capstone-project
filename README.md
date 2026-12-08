@@ -69,6 +69,21 @@ For every Build class, work on a branch named `build-N` (for example `build-2`),
 - **Tests:** Node's built-in test runner
 - No outside packages are needed. Check your Node version with `node --version`.
 
+## Run the finished app
+
+```bash
+cp .env.example .env   # then give AUTH_SECRET and TICKET_SECRET two different long random values
+npm run seed           # sample events
+npm start              # http://localhost:3000
+npm test
+```
+
+If you have a database from an earlier build, delete the `data/` folder first.
+
+**Demo path:** sign up a staff account, then an organizer who creates an event, adds a tier, publishes it and assigns the staff email. Sign up an attendee, book, pay (a card number ending 0002 is declined) and open **My tickets** for the QR code. Sign in as staff, paste the ticket code and check in twice.
+
+See also [docs/security-checklist.md](docs/security-checklist.md) and [docs/api-examples.md](docs/api-examples.md).
+
 ## Build 1: run it
 
 Build 1 is the domain core: the rules of booking, running in the terminal. There is no website, API or database yet. Those arrive in later builds.

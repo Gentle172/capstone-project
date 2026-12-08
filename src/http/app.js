@@ -5,6 +5,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DomainError } from '../domain/errors.js';
 import { createRouter } from './router.js';
+import { SECURITY_HEADERS } from './securityHeaders.js';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../../public', import.meta.url));
 const MAX_BODY_BYTES = 100_000;
@@ -21,6 +22,8 @@ const STATUS = {
   BOOKING_EXPIRED: 410,
   OFFER_EXPIRED: 410,
   REFUND_FAILED: 502,
+  INVALID: 400,
+  RATE_LIMITED: 429,
 };
 
 const TYPES = {
@@ -95,6 +98,7 @@ export function createApp({ register = () => {}, publicDir = PUBLIC_DIR } = {}) 
   register(router);
 
   return createServer(async (req, res) => {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
     try {
       // The path is taken as sent, so "..%2f" tricks reach the check in serveStatic.
       const mark = req.url.indexOf('?');

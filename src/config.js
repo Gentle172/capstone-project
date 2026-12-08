@@ -12,4 +12,5 @@ export const config = {
   databasePath:
     process.env.DATABASE_PATH || fileURLToPath(new URL('../data/ticketing.db', import.meta.url)),
   authSecret: process.env.AUTH_SECRET,
+  ticketSecret: process.env.TICKET_SECRET,
 };

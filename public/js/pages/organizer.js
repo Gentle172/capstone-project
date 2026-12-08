@@ -39,6 +39,30 @@ function tierForm(event, message) {
   ]);
 }
 
+function staffForm(event, message) {
+  const input = el('input', { id: `staff-${event.id}`, type: 'email', required: true });
+  const note = el('span', { class: 'success small', role: 'status' });
+  return el('form', {
+    class: 'row',
+    onsubmit: async (e) => {
+      e.preventDefault();
+      message.textContent = '';
+      note.textContent = '';
+      try {
+        const { staff } = await api.assignStaff(event.id, input.value);
+        note.textContent = `${staff.email} can now check people in.`;
+        input.value = '';
+      } catch (error) {
+        message.textContent = error.message;
+      }
+    },
+  }, [
+    el('div', { class: 'field' }, [el('label', { for: `staff-${event.id}`, text: 'Door staff email' }), input]),
+    el('button', { type: 'submit', class: 'secondary', text: 'Assign' }),
+    note,
+  ]);
+}
+
 function eventCard(event) {
   const message = el('p', { class: 'error', role: 'alert' });
   const published = event.status === 'published';
@@ -52,6 +76,7 @@ function eventCard(event) {
       el('li', { text: `${t.name}: ${formatMoney(t.priceCents)}, ${t.sold} of ${t.capacity} sold` }),
     )),
     tierForm(event, message),
+    staffForm(event, message),
     el('div', { class: 'row actions' }, [
       el('button', {
         type: 'button',

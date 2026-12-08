@@ -54,6 +54,12 @@ CREATE TABLE IF NOT EXISTS waitlist (
   offerExpiresAt TEXT
 );
 
+CREATE TABLE IF NOT EXISTS event_staff (
+  eventId TEXT NOT NULL REFERENCES events (id),
+  userId  TEXT NOT NULL REFERENCES users (id),
+  PRIMARY KEY (eventId, userId)
+);
+
 -- One live place in line per person per tier.
 CREATE UNIQUE INDEX IF NOT EXISTS one_place_in_line
   ON waitlist (tierId, userId) WHERE status IN ('waiting', 'offered');
