@@ -5,6 +5,11 @@ import { config } from './config.js';
 
 const repo = createSqliteRepository(openDatabase(config.databasePath));
 
-createTicketingApp({ repo, authSecret: config.authSecret }).listen(config.port, () => {
+const server = createTicketingApp({ repo, authSecret: config.authSecret });
+
+server.listen(config.port, () => {
   console.log(`Listening on http://localhost:${config.port}`);
 });
+
+// Release expired holds and pass on expired offers.
+setInterval(() => server.runMaintenance().catch(console.error), 15_000);

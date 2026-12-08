@@ -1,4 +1,4 @@
-import { getEvent, createBooking } from '../api.js';
+import { getEvent, createBooking, joinWaitlist } from '../api.js';
 import { el, formatDate, formatMoney, dateTile } from '../ui.js';
 import { checkoutPanel } from '../checkout.js';
 import { renderNav } from '../session.js';
@@ -20,8 +20,10 @@ function tierCard(tier) {
   const left = tier.capacity - tier.sold;
   const max = Math.min(10, left);
   const message = el('p', { class: 'error', role: 'alert' });
-  const quantity = el('input', { id: `q-${tier.id}`, type: 'number', min: 1, max, value: 1, disabled: left === 0 });
-  const button = el('button', { type: 'submit', disabled: left === 0, text: left === 0 ? 'Sold out' : 'Book' });
+  const soldOut = left === 0;
+  const quantity = el('input', { id: `q-${tier.id}`, type: 'number', min: 1, max: soldOut ? 10 : max, value: 1 });
+  // A sold-out tier cannot be booked; the button joins the line instead.
+  const button = el('button', { type: 'submit', text: soldOut ? 'Join waitlist' : 'Book' });
 
   return el('form', {
     class: 'card',
@@ -30,6 +32,12 @@ function tierCard(tier) {
       button.disabled = true;
       message.textContent = '';
       try {
+        if (soldOut) {
+          await joinWaitlist({ tierId: tier.id, quantity: Number(quantity.value) });
+          message.className = 'success';
+          message.textContent = 'You are on the waitlist. Offers appear under My tickets.';
+          return;
+        }
         const { booking } = await createBooking({ tierId: tier.id, quantity: Number(quantity.value) });
         await render();
         checkout.replaceChildren(checkoutPanel(booking, { onPaid: paid }));

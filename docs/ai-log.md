@@ -67,3 +67,14 @@ For each important prompt: what I asked, what came back, and what was wrong.
 - **What I asked:** Claude Code to complete Build 7 from the prompt in its brief.
 - **What came back:** Password hashing, signed tokens, signup and login, role and ownership checks, edit routes for events and tiers, and the website on the real API with login, tickets and organizer pages.
 - **What was wrong (or "nothing"):** The brief contradicts itself. S13 says another attendee's booking gives `FORBIDDEN`; the prompt says `NOT_FOUND`. The acceptance criterion (`FORBIDDEN`) was followed. `NOT_FOUND` would hide that the booking exists, so this is worth asking the instructor.
+
+## Build 8
+
+### Prompt 1: refunds, waitlist, expiry and tests (docs/build-8.md)
+- **What I asked:** Claude Code to complete Build 8 from the prompt in its brief, then review it.
+- **What came back:** Clock, refund policy, seat and waitlist services, the maintenance job, new screens, `test/refunds-waitlist.test.js` (run against both memory and SQLite) and `docs/debugging-writeup.md`.
+- **What was wrong (or "nothing"):**
+  - Releasing a seat and then offering it in two steps would let a new buyer take it in between, so both happen in one transaction.
+  - A payment finishing just after the booking was cancelled would have kept the money; it is now refunded at once.
+  - The instructor's debugging exercise was not provided, so the write-up uses a real bug from this project.
+- **Rules I was unsure about:** the waitlist is strictly first in line, so if the first person wants 2 seats and 1 is free, that seat goes on public sale. Offers last 30 minutes and holds 10; the brief gives no numbers.

@@ -2,7 +2,7 @@
 import { registerAuthRoutes } from './auth.js';
 
 export function registerRoutes(router, services, guards) {
-  const { events, bookings } = services;
+  const { events, bookings, waitlist } = services;
   const { requireUser, requireRole } = guards;
   const organizer = (req) => requireRole(req, 'organizer').then((user) => user.id);
   const attendee = (req) => requireRole(req, 'attendee').then((user) => user.id);
@@ -71,5 +71,23 @@ export function registerRoutes(router, services, guards) {
 
   router.add('POST', '/api/bookings/:reference/cancel', async ({ req, params }) => ({
     body: { booking: await bookings.cancel(await attendee(req), params.reference) },
+  }));
+
+  router.add('GET', '/api/bookings/:reference/refund-quote', async ({ req, params }) => ({
+    body: await bookings.refundQuote(await attendee(req), params.reference),
+  }));
+
+  router.add('GET', '/api/waitlist', async ({ req }) => ({
+    body: { entries: await waitlist.list(await attendee(req)) },
+  }));
+
+  router.add('POST', '/api/waitlist', async ({ req, body }) => ({
+    status: 201,
+    body: { entry: await waitlist.join(await attendee(req), body) },
+  }));
+
+  router.add('POST', '/api/waitlist/:id/accept', async ({ req, params }) => ({
+    status: 201,
+    body: { booking: await waitlist.accept(await attendee(req), params.id) },
   }));
 }
