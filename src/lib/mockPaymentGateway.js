@@ -7,5 +7,8 @@ export function createMockPaymentGateway() {
       if (paymentToken === 'tok_decline') return { ok: false };
       return { ok: true, transactionId: randomUUID() };
     },
+    async refund() {
+      return { ok: true };
+    },
   };
 }

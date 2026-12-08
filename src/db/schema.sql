@@ -43,3 +43,17 @@ CREATE TABLE IF NOT EXISTS bookings (
   cancelReason     TEXT,
   checkedInAt      TEXT
 );
+
+CREATE TABLE IF NOT EXISTS waitlist (
+  id             TEXT PRIMARY KEY,
+  tierId         TEXT NOT NULL REFERENCES ticket_tiers (id),
+  userId         TEXT NOT NULL REFERENCES users (id),
+  quantity       INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 10),
+  status         TEXT NOT NULL CHECK (status IN ('waiting', 'offered', 'accepted', 'expired')),
+  createdAt      TEXT NOT NULL,
+  offerExpiresAt TEXT
+);
+
+-- One live place in line per person per tier.
+CREATE UNIQUE INDEX IF NOT EXISTS one_place_in_line
+  ON waitlist (tierId, userId) WHERE status IN ('waiting', 'offered');

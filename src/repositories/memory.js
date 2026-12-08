@@ -6,6 +6,7 @@ export function createMemoryRepository() {
   const events = new Map();
   const tiers = new Map();
   const bookings = new Map(); // keyed by reference
+  const waitlist = new Map();
 
   const copy = (value) => (value ? { ...value } : null);
   const save = (map, key, value) => {
@@ -94,6 +95,48 @@ export function createMemoryRepository() {
     async releasePayment(reference) {
       const booking = bookings.get(reference);
       if (booking) booking.paymentStartedAt = null;
+    },
+    async listExpiredHolds(now, stalePayment) {
+      return where(bookings, (b) =>
+        b.status === 'pending' && b.expiresAt <= now
+        && (!b.paymentStartedAt || b.paymentStartedAt <= stalePayment));
+    },
+
+    async insertWaitlist(entry) {
+      const live = where(waitlist, (w) =>
+        w.tierId === entry.tierId && w.userId === entry.userId && ['waiting', 'offered'].includes(w.status));
+      if (live.length) return false;
+      save(waitlist, entry.id, entry);
+      return true;
+    },
+    async getWaitlist(id) {
+      return copy(waitlist.get(id));
+    },
+    async listWaitlistByUser(userId) {
+      return where(waitlist, (w) => w.userId === userId);
+    },
+    async setWaitlistStatus(id, from, to) {
+      const entry = waitlist.get(id);
+      if (!entry || entry.status !== from) return false;
+      entry.status = to;
+      return true;
+    },
+    async listExpiredOffers(now) {
+      return where(waitlist, (w) => w.status === 'offered' && w.offerExpiresAt <= now);
+    },
+    async releaseAndOffer(tierId, quantity, offerExpiresAt) {
+      const tier = tiers.get(tierId);
+      if (tier.sold >= quantity) tier.sold -= quantity;
+      const offered = [];
+      // A Map keeps insertion order, which is the order people joined.
+      for (const entry of waitlist.values()) {
+        if (entry.tierId !== tierId || entry.status !== 'waiting') continue;
+        if (tier.sold + entry.quantity > tier.capacity) break;
+        tier.sold += entry.quantity;
+        Object.assign(entry, { status: 'offered', offerExpiresAt });
+        offered.push(entry.id);
+      }
+      return offered;
     },
   };
 }

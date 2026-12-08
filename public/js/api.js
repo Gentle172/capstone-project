@@ -44,7 +44,13 @@ export const listBookings = () => get('/api/bookings');
 export const pay = (reference, details) => post(`/api/bookings/${id(reference)}/pay`, details);
 export const cancelBooking = (reference) => post(`/api/bookings/${id(reference)}/cancel`);
 
-export const listOwnEvents = () => get('/api/organizer/events');
+export const refundQuote = (reference) => get(`/api/bookings/${id(reference)}/refund-quote`);
+
+export const listWaitlist = () => get('/api/waitlist');
+export const joinWaitlist = (details) => post('/api/waitlist', details);
+export const acceptOffer = (entryId) => post(`/api/waitlist/${id(entryId)}/accept`);
+
+export const listOwnEvents =() => get('/api/organizer/events');
 export const createEvent = (details) => post('/api/events', details);
 export const addTier = (eventId, details) => post(`/api/events/${id(eventId)}/tiers`, details);
 export const updateEvent = (eventId, changes) => request('PATCH', `/api/events/${id(eventId)}`, changes);

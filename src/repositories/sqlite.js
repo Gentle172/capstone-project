@@ -120,6 +120,59 @@ export function createSqliteRepository(db) {
     async releasePayment(reference) {
       run('UPDATE bookings SET paymentStartedAt = NULL WHERE reference = ?', reference);
     },
+    async listExpiredHolds(now, stalePayment) {
+      return many(
+        "SELECT * FROM bookings WHERE status = 'pending' AND expiresAt <= ? AND (paymentStartedAt IS NULL OR paymentStartedAt <= ?)",
+        now, stalePayment,
+      );
+    },
+
+    async insertWaitlist(w) {
+      ensureUser(w.userId);
+      return changedOne(
+        'INSERT OR IGNORE INTO waitlist (id, tierId, userId, quantity, status, createdAt) VALUES (?, ?, ?, ?, ?, ?)',
+        w.id, w.tierId, w.userId, w.quantity, w.status, w.createdAt,
+      );
+    },
+    async getWaitlist(id) {
+      return one('SELECT * FROM waitlist WHERE id = ?', id);
+    },
+    async listWaitlistByUser(userId) {
+      return many('SELECT * FROM waitlist WHERE userId = ? ORDER BY createdAt', userId);
+    },
+    async setWaitlistStatus(id, from, to) {
+      return changedOne('UPDATE waitlist SET status = ? WHERE id = ? AND status = ?', to, id, from);
+    },
+    async listExpiredOffers(now) {
+      return many("SELECT * FROM waitlist WHERE status = 'offered' AND offerExpiresAt <= ?", now);
+    },
+    // Release, then hold for the front of the line, all in one transaction
+    // with no await, so no buyer can slip in between.
+    async releaseAndOffer(tierId, quantity, offerExpiresAt) {
+      const offered = [];
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        run('UPDATE ticket_tiers SET sold = sold - ? WHERE id = ? AND sold >= ?', quantity, tierId, quantity);
+        for (;;) {
+          const head = one(
+            "SELECT * FROM waitlist WHERE tierId = ? AND status = 'waiting' ORDER BY createdAt, rowid LIMIT 1",
+            tierId,
+          );
+          const held = head && changedOne(
+            'UPDATE ticket_tiers SET sold = sold + ? WHERE id = ? AND sold + ? <= capacity',
+            head.quantity, tierId, head.quantity,
+          );
+          if (!held) break; // strictly first come, first served
+          run("UPDATE waitlist SET status = 'offered', offerExpiresAt = ? WHERE id = ?", offerExpiresAt, head.id);
+          offered.push(head.id);
+        }
+        db.exec('COMMIT');
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+      return offered;
+    },
   };
   return repo;
 }

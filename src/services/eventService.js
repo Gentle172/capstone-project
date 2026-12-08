@@ -2,7 +2,7 @@ import { DomainError } from '../domain/errors.js';
 import { buildEvent, buildTier } from '../domain/builders.js';
 import { searchEvents, summarizeEvent } from '../domain/eventSearch.js';
 
-export function createEventService(repo) {
+export function createEventService(repo, seats) {
   async function requireEvent(id) {
     const event = await repo.getEvent(id);
     if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
@@ -40,6 +40,8 @@ export function createEventService(repo) {
       if (!(await repo.updateTier(tierId, next))) {
         throw new DomainError('INVALID_STATE', 'Capacity cannot go below the seats already sold');
       }
+      // Extra capacity goes to the waitlist first.
+      await seats?.offerSpare(tierId);
       return repo.getTier(tierId);
     },
 
