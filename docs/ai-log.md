@@ -48,3 +48,22 @@ For each important prompt: what I asked, what came back, and what was wrong.
 - **What I asked:** Claude Code to complete Build 6 from the prompt in its brief, using luma.com as the reference for mobile layout and visual style.
 - **What came back:** Claude wrote the browse and event pages, checkout with countdown, `ui.js`, `api.js` and mock data, in plain HTML, CSS and JavaScript.
 - **What was wrong (or "nothing"):** In screenshots, the quantity box stacked above the Book button on desktop. Fixed the row layout. The checkout is a separate `checkout.js`, because later builds reuse it on the tickets page.
+
+## Review of merged pull requests 1 to 6
+
+### Prompt: review everything merged so far
+- **What I asked:** Claude Code to review pull requests 1 to 6, record the findings and fix them.
+- **What came back:** Claude probed the merged code. Each finding below was reproduced before it was fixed, in Build 7.
+- **What was wrong:**
+  - Two pay requests at the same moment charged the card **twice**, breaking S07 ("charged only once"). Payment now claims the booking before charging.
+  - Two cancels at the same moment released **4 seats for a 2-seat booking**. Only the request that changes the status releases seats now.
+  - Everything after a second `?` in a web address was dropped, so some searches were cut short.
+  - `HEAD /health` answered 404.
+  - Build 6 had been merged after screenshots only, without clicking through a booking. The click-through is part of the Build 9 check.
+
+## Build 7
+
+### Prompt 1: login, roles and a connected app (docs/build-7.md)
+- **What I asked:** Claude Code to complete Build 7 from the prompt in its brief.
+- **What came back:** Password hashing, signed tokens, signup and login, role and ownership checks, edit routes for events and tiers, and the website on the real API with login, tickets and organizer pages.
+- **What was wrong (or "nothing"):** The brief contradicts itself. S13 says another attendee's booking gives `FORBIDDEN`; the prompt says `NOT_FOUND`. The acceptance criterion (`FORBIDDEN`) was followed. `NOT_FOUND` would hide that the booking exists, so this is worth asking the instructor.
