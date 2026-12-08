@@ -1,14 +1,16 @@
 // How a valid event and tier are made. Used by the terminal demo and the API.
 import { newId } from './ids.js';
 import { requireText, requireWholeNumber, requireDate } from './validation.js';
+import { requireCategory } from './categories.js';
 
-export function buildEvent({ title, city, venue, startsAt, organizerId }) {
+export function buildEvent({ title, city, venue, startsAt, category, organizerId }) {
   return {
     id: newId(),
     organizerId: requireText(organizerId, 'organizerId'),
     title: requireText(title, 'Title'),
     city: requireText(city, 'City'),
     venue: String(venue ?? '').trim(),
+    category: requireCategory(category),
     startsAt: requireDate(startsAt, 'startsAt').toISOString(),
     status: 'draft',
   };

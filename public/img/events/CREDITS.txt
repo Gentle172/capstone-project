@@ -1,0 +1,25 @@
+Stock photos from Unsplash, used under the Unsplash License
+(https://unsplash.com/license). Each was downloaded from
+https://images.unsplash.com/photo-<id> at 900x506.
+
+arts1      1531403009284-440f080d1e12
+arts2      1452587925148-ce544e77e70d
+arts3      1558769132-cb1aea458c5e
+books      1481627834876-b7833e8f5570
+business1  1556761175-5973dc0f32e7
+business2  1521737604893-d14cc237f11d
+business3  1573164713714-d95e436ab8d6
+chess      1529699211952-734e80c4d42b
+cleanup    1618477461853-cf6ed80faba5
+coffee     1495474472287-4d71bcdd2085
+food1      1555939594-58d7cb561ad1
+food2      1504674900247-0877df9cc836
+jazz       1511192336575-5a79af67a629
+marathon   1452626038306-9aae5e071dd3
+music1     1501281668745-f7f57925c3b4
+music2     1470229722913-7c0e2dbbafd3
+tech1      1540575467063-178a50c2df87
+tech2      1517245386807-bb43f82c33c4
+tech3      1504384308090-c894fdcc538d
+trees      1542601906990-b4d3fb778b09
+yoga       1544367567-0f2fcb009e0b

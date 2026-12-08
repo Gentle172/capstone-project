@@ -3,30 +3,32 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Check in</title>
+    <title>Check in | Tiketii</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/js/theme.js"></script>
     <link rel="stylesheet" href="/css/styles.css" />
     <script type="module" src="/js/pages/checkin.js"></script>
   </head>
   <body>
-    <header class="topbar">
-      <a class="brand" href="/">Gather</a>
-      <nav class="nav" id="nav" aria-label="Main"></nav>
-    </header>
+    <header id="header" class="header"></header>
     <main class="page narrow">
       <h1>Check in</h1>
-      <p id="status" class="muted" role="status">Loading your events…</p>
-      <form class="stack card" id="form">
+      <p id="status" class="muted" role="status"></p>
+      <div id="placeholder"></div>
+      <form class="stack card" id="form" hidden>
         <div class="field">
           <label for="eventId">Event</label>
           <select id="eventId" name="eventId" required></select>
         </div>
         <div class="field">
           <label for="code">Ticket code (scan or paste)</label>
-          <textarea id="code" name="code" rows="4" autocomplete="off" required></textarea>
+          <textarea id="code" name="code" rows="3" autocomplete="off" required></textarea>
         </div>
-        <button type="submit">Check in</button>
+        <button type="submit" class="btn primary large">Check in</button>
       </form>
       <div id="result" role="alert"></div>
+      <div id="history"></div>
     </main>
+    <footer id="footer" class="footer"></footer>
   </body>
 </html>

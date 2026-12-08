@@ -1,92 +1,115 @@
 import { getEvent, createBooking, joinWaitlist } from '../api.js';
-import { el, formatDate, formatMoney, dateTile } from '../ui.js';
+import { el, formatDate, formatMoney, meta, button, toast, emptyState, skeleton, loading } from '../ui.js';
+import { banner } from '../banner.js';
 import { checkoutPanel } from '../checkout.js';
-import { renderNav } from '../session.js';
+import { renderShell } from '../shell.js';
 
 const id = new URLSearchParams(location.search).get('id');
 const root = document.querySelector('#event');
-const checkout = document.querySelector('#checkout');
+const checkout = el('div', { id: 'checkout' });
 
 function paid(booking) {
+  toast('Payment received. Your ticket is ready.');
   checkout.replaceChildren(
-    el('section', { class: 'card', role: 'status' }, [
-      el('h2', { class: 'success', text: 'Payment received' }),
+    el('section', { class: 'card success-panel', role: 'status' }, [
+      el('h2', { text: 'Payment received' }),
       el('p', {}, ['Your booking reference is ', el('strong', { class: 'code', text: booking.reference })]),
+      el('a', { class: 'btn primary', href: '/tickets.html', text: 'See my ticket' }),
     ]),
   );
 }
 
+function stepper(inputId, max) {
+  const input = el('input', { id: inputId, type: 'number', min: 1, max, value: 1 });
+  const step = (by) => { input.value = Math.min(max, Math.max(1, Number(input.value) + by)); };
+  return {
+    input,
+    node: el('div', { class: 'stepper' }, [
+      el('button', { type: 'button', 'aria-label': 'One fewer', text: '−', onclick: () => step(-1) }),
+      input,
+      el('button', { type: 'button', 'aria-label': 'One more', text: '+', onclick: () => step(1) }),
+    ]),
+  };
+}
+
 function tierCard(tier) {
   const left = tier.capacity - tier.sold;
-  const max = Math.min(10, left);
-  const message = el('p', { class: 'error', role: 'alert' });
   const soldOut = left === 0;
-  const quantity = el('input', { id: `q-${tier.id}`, type: 'number', min: 1, max: soldOut ? 10 : max, value: 1 });
+  const quantity = stepper(`q-${tier.id}`, soldOut ? 10 : Math.min(10, left));
   // A sold-out tier cannot be booked; the button joins the line instead.
-  const button = el('button', { type: 'submit', text: soldOut ? 'Join waitlist' : 'Book' });
+  const submit = button(soldOut ? 'Join waitlist' : 'Book', { type: 'submit', iconName: soldOut ? 'clock' : 'ticket' });
+  const meter = el('span');
+  meter.style.width = `${Math.round((tier.sold / tier.capacity) * 100)}%`;
 
   return el('form', {
-    class: 'card',
+    class: 'card tier',
     onsubmit: async (event) => {
       event.preventDefault();
-      button.disabled = true;
-      message.textContent = '';
+      submit.disabled = true;
       try {
+        const wanted = { tierId: tier.id, quantity: Number(quantity.input.value) };
         if (soldOut) {
-          await joinWaitlist({ tierId: tier.id, quantity: Number(quantity.value) });
-          message.className = 'success';
-          message.textContent = 'You are on the waitlist. Offers appear under My tickets.';
+          await joinWaitlist(wanted);
+          toast('You are on the waitlist. Offers appear under My tickets.');
           return;
         }
-        const { booking } = await createBooking({ tierId: tier.id, quantity: Number(quantity.value) });
+        const { booking } = await createBooking(wanted);
+        toast('Seats held. Complete payment to keep them.', 'info');
         await render();
         checkout.replaceChildren(checkoutPanel(booking, { onPaid: paid }));
-        checkout.scrollIntoView({ behavior: 'smooth' });
+        checkout.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } catch (error) {
-        message.textContent = error.message;
-        if (error.code === 'UNAUTHENTICATED') {
-          message.append(' ', el('a', { href: '/login.html', text: 'Sign in' }));
-          renderNav();
-        }
-        button.disabled = false;
+        toast(error.message, 'error');
+        if (error.code === 'UNAUTHENTICATED') renderShell();
+        submit.disabled = false;
       }
     },
   }, [
-    el('div', { class: 'row' }, [
-      el('div', {}, [
-        el('strong', { text: tier.name }),
-        el('div', { text: formatMoney(tier.priceCents) }),
-        el('span', { class: `badge ${left === 0 ? 'bad' : ''}`, text: left === 0 ? 'Sold out' : `${left} left` }),
-      ]),
-      el('div', { class: 'row buy' }, [
-        el('div', { class: 'field' }, [el('label', { for: `q-${tier.id}`, text: 'Quantity' }), quantity]),
-        button,
-      ]),
+    el('div', { class: 'tier-head' }, [
+      el('h3', { text: tier.name }),
+      el('strong', { class: 'price', text: formatMoney(tier.priceCents) }),
     ]),
-    message,
+    el('div', { class: 'meter', 'aria-hidden': 'true' }, [meter]),
+    el('span', { class: `badge ${soldOut ? 'bad' : left <= 5 ? 'warn' : 'ok'}`, text: soldOut ? 'Sold out' : `${left} left` }),
+    el('div', { class: 'tier-buy' }, [
+      el('div', { class: 'field' }, [el('label', { for: `q-${tier.id}`, text: 'Quantity' }), quantity.node]),
+      submit,
+    ]),
   ]);
 }
 
 async function render() {
   try {
     const { event, tiers } = await getEvent(id);
-    document.title = event.title;
+    document.title = `${event.title} | Tiketii`;
+    const when = new Date(event.startsAt);
     root.replaceChildren(
-      el('div', { class: 'event-row' }, [
-        dateTile(event),
+      banner(event),
+      el('div', { class: 'event-detail' }, [
         el('div', {}, [
           el('h1', { text: event.title }),
-          el('div', { class: 'muted', text: formatDate(event.startsAt) }),
-          el('div', { class: 'muted', text: [event.venue, event.city].filter(Boolean).join(', ') }),
+          el('div', { class: 'facts card' }, [
+            meta('calendar', when.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })),
+            meta('clock', formatDate(event.startsAt).split(',').pop().trim()),
+            meta('pin', [event.venue, event.city].filter(Boolean).join(', ')),
+            meta('money', 'Full refund until 7 days before, half until 2 days before'),
+          ]),
         ]),
+        el('div', {}, [el('h2', { text: 'Tickets' }), ...tiers.map(tierCard), checkout]),
       ]),
-      el('h2', { text: 'Tickets' }),
-      ...tiers.map(tierCard),
     );
   } catch (error) {
-    root.replaceChildren(el('p', { class: 'error', role: 'alert', text: error.message }));
+    root.replaceChildren(emptyState('alert', 'We could not open that event', error.message,
+      el('a', { class: 'btn primary', href: '/', text: 'Browse events' })));
   }
 }
 
-renderNav();
+renderShell();
+root.replaceChildren(loading([
+  skeleton('s-hero'),
+  el('div', { class: 'event-detail' }, [
+    el('div', {}, [skeleton('s-heading'), skeleton('s-panel')]),
+    el('div', {}, [skeleton('s-title'), skeleton('s-panel')]),
+  ]),
+]));
 render();

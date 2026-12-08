@@ -1,6 +1,6 @@
 // Mock card payment with a countdown for how long the seats are held.
 import { pay, getConfig, startPaystack } from './api.js';
-import { el, formatMoney, countdown } from './ui.js';
+import { el, formatMoney, countdown, button, toast } from './ui.js';
 
 // The card number never leaves the page: it is turned into a test token here.
 function tokenFor(number) {
@@ -12,50 +12,56 @@ function tokenFor(number) {
 export function checkoutPanel(booking, { onPaid, onExpired }) {
   const message = el('p', { class: 'error', role: 'alert' });
   const card = el('input', { id: 'card', inputmode: 'numeric', autocomplete: 'off', placeholder: '4242 4242 4242 4242', required: true });
-  const button = el('button', { type: 'submit', text: `Pay ${formatMoney(booking.amountCents)}` });
+  const submit = button(`Pay ${formatMoney(booking.amountCents)}`, { type: 'submit', iconName: 'lock' });
+  const fail = (text) => {
+    message.textContent = text;
+    toast(text, 'error');
+  };
+
+  // Group the digits in fours as they are typed.
+  card.addEventListener('input', () => {
+    card.value = card.value.replace(/\D/g, '').slice(0, 19).replace(/(.{4})(?=.)/g, '$1 ');
+  });
 
   const form = el('form', {
     class: 'stack',
     onsubmit: async (event) => {
       event.preventDefault();
       const paymentToken = tokenFor(card.value);
-      if (!paymentToken) {
-        message.textContent = 'Enter a card number of 12 to 19 digits.';
-        return;
-      }
-      button.disabled = true;
+      if (!paymentToken) return fail('Enter a card number of 12 to 19 digits.');
+      submit.disabled = true;
       message.textContent = '';
       try {
         const result = await pay(booking.reference, { paymentToken });
         onPaid(result.booking);
       } catch (error) {
-        message.textContent = error.message;
-        button.disabled = false;
+        fail(error.message);
+        submit.disabled = false;
       }
     },
   }, [
     el('div', { class: 'field' }, [el('label', { for: 'card', text: 'Test card number' }), card]),
     el('p', { class: 'muted small', text: 'No real money moves. A number ending 0002 is declined.' }),
     message,
-    button,
+    submit,
   ]);
 
   // Offered only when the server has a Paystack test key.
-  const paystack = el('div', { class: 'row actions' });
+  const paystack = el('div', { class: 'stack' });
   if (booking.amountCents > 0) {
     getConfig()
       .then((config) => {
         if (!config.paystack) return;
         paystack.append(
-          el('button', {
-            type: 'button',
-            class: 'secondary',
-            text: 'Pay with Paystack (test)',
+          el('span', { class: 'or', text: 'or' }),
+          button('Pay with Paystack (test)', {
+            variant: 'ghost',
+            iconName: 'money',
             onclick: async () => {
               try {
                 location.href = (await startPaystack(booking.reference)).url;
               } catch (error) {
-                message.textContent = error.message;
+                fail(error.message);
               }
             },
           }),
@@ -64,14 +70,14 @@ export function checkoutPanel(booking, { onPaid, onExpired }) {
       .catch(() => {});
   }
 
-  return el('section', { class: 'card', 'aria-label': 'Checkout' }, [
+  return el('section', { class: 'card checkout', 'aria-label': 'Checkout' }, [
     el('h2', { text: 'Checkout' }),
     el('p', {}, [`${booking.quantity} ticket(s), reference `, el('strong', { class: 'code', text: booking.reference })]),
-    el('p', {}, [
+    el('p', { class: 'hold' }, [
       'Your seats are held for ',
       countdown(booking.expiresAt, () => {
-        button.disabled = true;
-        message.textContent = 'The hold has expired. Please book again.';
+        submit.disabled = true;
+        fail('The hold has expired. Please book again.');
         onExpired?.();
       }),
     ]),

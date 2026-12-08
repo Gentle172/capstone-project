@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Choose a new password | Tiketii</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/css/styles.css" />
+    <script type="module" src="/js/pages/reset.js"></script>
+  </head>
+  <body>
+    <header id="header" class="header"></header>
+    <main class="page narrow">
+      <section class="card">
+        <h1>Choose a new password</h1>
+        <form class="stack" id="form">
+          <div class="field">
+            <label for="password">New password (at least 8 characters)</label>
+            <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
+          <div class="field">
+            <label for="again">Repeat it</label>
+            <input id="again" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
+          <p class="error" id="message" role="alert"></p>
+          <button type="submit" class="btn primary">Save password</button>
+        </form>
+      </section>
+    </main>
+    <footer id="footer" class="footer"></footer>
+  </body>
+</html>

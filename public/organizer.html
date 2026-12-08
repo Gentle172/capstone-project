@@ -3,32 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Organizer dashboard</title>
+    <title>Organizer dashboard | Tiketii</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/js/theme.js"></script>
     <link rel="stylesheet" href="/css/styles.css" />
     <script type="module" src="/js/pages/organizer.js"></script>
   </head>
   <body>
-    <header class="topbar">
-      <a class="brand" href="/">Gather</a>
-      <nav class="nav" id="nav" aria-label="Main"></nav>
-    </header>
-    <main class="page narrow">
-      <h1>Your events</h1>
-      <p id="status" class="muted" role="status">Loading…</p>
-      <div id="events"></div>
-
-      <h2>New event</h2>
-      <form class="stack card" id="new-event">
-        <div class="field"><label for="title">Title</label><input id="title" name="title" required /></div>
-        <div class="field"><label for="city">City</label><input id="city" name="city" required /></div>
-        <div class="field"><label for="venue">Venue</label><input id="venue" name="venue" /></div>
-        <div class="field">
-          <label for="startsAt">Starts</label>
-          <input id="startsAt" name="startsAt" type="datetime-local" required />
+    <header id="header" class="header"></header>
+    <main class="page">
+      <div class="title-row">
+        <h1>Your events</h1>
+        <div id="new"></div>
+      </div>
+      <div id="stats" class="stats"></div>
+      <div class="toolbar">
+        <div id="filters"></div>
+        <div class="toolbar-end">
+          <input id="find" type="search" aria-label="Search your events" placeholder="Title or city" />
         </div>
-        <p class="error" id="message" role="alert"></p>
-        <button type="submit">Create draft</button>
-      </form>
+      </div>
+      <p id="status" class="muted" role="status"></p>
+      <div id="events"></div>
     </main>
+    <footer id="footer" class="footer"></footer>
   </body>
 </html>

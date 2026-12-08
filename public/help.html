@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Help | Tiketii</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/css/styles.css" />
+    <script type="module" src="/js/pages/help.js"></script>
+  </head>
+  <body>
+    <header id="header" class="header"></header>
+    <main class="page narrow">
+      <h1>Help</h1>
+      <section class="card" id="booking">
+        <h2>Booking and payment</h2>
+        <p>Choose a ticket and press Book. Your seats are held for 10 minutes while you pay. If the time runs out, the seats go back on sale.</p>
+        <p>This is a course project, so payment is a test: no real money moves. A card number ending 0002 is declined.</p>
+      </section>
+      <section class="card" id="refunds">
+        <h2>Refunds</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">When you cancel</th><th scope="col">You get back</th></tr></thead>
+            <tbody>
+              <tr><td data-label="When you cancel">7 days or more before</td><td data-label="You get back">The full ticket price</td></tr>
+              <tr><td data-label="When you cancel">2 to 7 days before</td><td data-label="You get back">Half</td></tr>
+              <tr><td data-label="When you cancel">Under 2 days before</td><td data-label="You get back">Nothing</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="card" id="waitlist">
+        <h2>Waitlists</h2>
+        <p>When a tier sells out you can join the line. If a seat frees up, the person waiting longest is offered it for 30 minutes.</p>
+      </section>
+      <section class="card" id="privacy">
+        <h2>Privacy</h2>
+        <p>We keep your email, a scrambled form of your password and your bookings. Your QR ticket holds only a booking reference, never your name or email.</p>
+      </section>
+    </main>
+    <footer id="footer" class="footer"></footer>
+  </body>
+</html>

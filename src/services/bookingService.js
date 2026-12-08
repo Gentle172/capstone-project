@@ -3,6 +3,7 @@ import { newId, newReference } from '../domain/ids.js';
 import { requireText, requireQuantity } from '../domain/validation.js';
 import { assertTransition } from '../domain/bookingStateMachine.js';
 import { calculateRefund } from '../domain/refundPolicy.js';
+import { categoryOf } from '../domain/categories.js';
 import { systemClock } from '../lib/clock.js';
 import { createSeatService } from './seatService.js';
 
@@ -40,7 +41,7 @@ export function createBookingService(repo, gateway, clock = systemClock, seats =
   async function withDetails(booking) {
     const { tier, event } = await eventOf(booking);
     const { id, title, startsAt, venue, city } = event;
-    return { ...booking, tierName: tier.name, event: { id, title, startsAt, venue, city } };
+    return { ...booking, tierName: tier.name, event: { id, title, startsAt, venue, city, category: categoryOf(event) } };
   }
 
   // The seats must already be held when this is called.

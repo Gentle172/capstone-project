@@ -1,7 +1,17 @@
 // The only file that talks to the server. Pages never call fetch themselves.
 import { getSession, clearSession } from './session.js';
+import { startProgress, endProgress } from './progress.js';
 
 async function request(method, path, body) {
+  startProgress();
+  try {
+    return await send(method, path, body);
+  } finally {
+    endProgress();
+  }
+}
+
+async function send(method, path, body) {
   const session = getSession();
   let res;
   try {
@@ -30,6 +40,8 @@ const id = encodeURIComponent;
 
 export const signup = (details) => post('/api/auth/signup', details);
 export const login = (details) => post('/api/auth/login', details);
+export const forgotPassword = (details) => post('/api/auth/forgot', details);
+export const resetPassword = (details) => post('/api/auth/reset', details);
 
 export function listEvents(criteria = {}) {
   const query = new URLSearchParams(

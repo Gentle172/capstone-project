@@ -21,8 +21,12 @@ export function createTicketingApp({
   gateway = createMockPaymentGateway(),
   paystack = null,
   clock = systemClock,
-  limits = { login: 10, checkin: 60 },
+  limits = {},
+  appUrl = '',
+  // There is no email service, so the link is printed where the server runs.
+  sendMail = ({ to, link }) => console.log(`Password reset for ${to}: ${link}`),
 }) {
+  const { login = 10, checkin = 60, reset = 5 } = limits;
   if (!authSecret || !ticketSecret) {
     throw new Error('AUTH_SECRET and TICKET_SECRET are required. Copy .env.example to .env and fill it in.');
   }
@@ -31,6 +35,8 @@ export function createTicketingApp({
   const bookings = createBookingService(repo, withPaystack(gateway, paystack), clock, seats);
   const services = {
     paystack,
+    // The token goes after #, which browsers never send back to a server.
+    sendResetLink: ({ email, token }) => sendMail({ to: email, link: `${appUrl}/reset.html#${token}` }),
     auth: createAuthService(repo, authSecret),
     events: createEventService(repo, seats),
     bookings,
@@ -39,8 +45,9 @@ export function createTicketingApp({
   };
   const guards = {
     ...createGuards(services.auth),
-    limitLogin: createRateLimiter({ max: limits.login }),
-    limitCheckin: createRateLimiter({ max: limits.checkin }),
+    limitLogin: createRateLimiter({ max: login }),
+    limitCheckin: createRateLimiter({ max: checkin }),
+    limitReset: createRateLimiter({ max: reset }),
   };
   const server = createApp({ register: (router) => registerRoutes(router, services, guards) });
   server.runMaintenance = () => runMaintenance(services);

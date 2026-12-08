@@ -11,7 +11,8 @@
 | Money | Whole cents; claim before charge, compare-and-set before refund |
 | The database | `?` placeholders only, plus CHECK, UNIQUE and FOREIGN KEY |
 | The browser | `textContent` only; Content-Security-Policy with no inline scripts |
-| Guessing | Login and check-in attempts limited per IP address |
+| Guessing | Login, reset and check-in attempts limited per IP address |
+| Password reset | Signed link, 15 minutes, works once; the reply is the same whether or not the account exists |
 | Secrets | In `.env`, which Git ignores; no default values in the code |
 | Errors | One shape; stack traces stay on the server |
 
@@ -22,3 +23,6 @@
 - Signup lets anyone choose a role. Staff can do nothing until an organizer assigns them.
 - Paystack test mode has no webhook. If a buyer pays there after the 10 minute hold ends, or never returns to the site, the booking is not marked paid and nothing is refunded. A real launch needs a signed webhook.
 - Use HTTPS in any real deployment.
+- There is no email service, so reset links are written to the server log. Anyone who can read the log could use one.
+- Changing a password does not sign out sessions that are already open.
+- On Vercel the data is temporary, and rate limits see the proxy's address, so all visitors share them.
