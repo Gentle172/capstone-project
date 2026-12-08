@@ -15,3 +15,10 @@ For each important prompt: what I asked, what came back, and what was wrong.
 - **What I asked:** Claude Code to complete Build 2 from the prompt in its brief, including writing the three S04 acceptance criteria.
 - **What came back:** Claude wrote the merge sort, filtering and sorting, publish and unpublish, the S04 criteria and `test/domain.test.js`.
 - **What was wrong (or "nothing"):** The Build 1 date check accepted 30 February, because JavaScript rolls it over to March, so the calendar day is now checked separately.
+
+## Build 3
+
+### Prompt 1: architecture, state machine and server (docs/build-3.md)
+- **What I asked:** Claude Code to complete Build 3 from the prompt in its brief.
+- **What came back:** Claude wrote the three diagrams, the booking state machine, the router, the server and `test/server.test.js`.
+- **What was wrong (or "nothing"):** Nothing found by the tests. One choice to know: the path check needs a test that sends `..` without the browser tidying it, so the test uses `node:http` rather than `fetch`.
